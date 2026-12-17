@@ -71,6 +71,44 @@ describe("StationYardLayout", () => {
     expect(holdCircles.length).toBeGreaterThanOrEqual(1);
   });
 
+  it("positions train markers inside their block according to line direction", () => {
+    const { container } = render(
+      <StationYardLayout
+        schema={makeSchema()}
+        sensorState={sensorSnapshot({
+          trains: [
+            {
+              train_id: "UP-T",
+              block_id: "ST_A1_AB",
+              line_id: "UP_MAIN",
+              position: 0.25,
+              allow_movement: true,
+              max_speed: 80,
+              signal_state: "GREEN",
+            },
+            {
+              train_id: "DN-T",
+              block_id: "ST_A1_BC",
+              line_id: "DN_MAIN",
+              position: 0.25,
+              allow_movement: false,
+              max_speed: null,
+              signal_state: "RED",
+            },
+          ],
+        })}
+      />
+    );
+
+    const markerGroup = (label: string) =>
+      Array.from(container.querySelectorAll("text"))
+        .find((el) => el.textContent?.startsWith(label))
+        ?.closest("g");
+
+    expect(markerGroup("UP-T")?.getAttribute("transform")).toBe("translate(75, 50)");
+    expect(markerGroup("DN-T")?.getAttribute("transform")).toBe("translate(525, 100)");
+  });
+
   it("falls back to the bundled demo layout when the schema fetch fails", async () => {
     getYardSchema.mockRejectedValue(new Error("unreachable"));
     render(<StationYardLayout stationId="st_unknown" />);

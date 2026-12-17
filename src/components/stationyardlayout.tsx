@@ -82,7 +82,13 @@ const StationYardLayout = ({
         block?.spans[0];
       if (span) {
         const line = lineById.get(span.lineId);
-        return { ...t, x: (span.from_x + span.to_x) / 2, y: line?.y ?? 150 };
+        const position = Math.min(1, Math.max(0, t.position ?? 0.5));
+        const width = span.to_x - span.from_x;
+        const x =
+          line?.direction === "DN"
+            ? span.to_x - position * width
+            : span.from_x + position * width;
+        return { ...t, x, y: line?.y ?? 150 };
       }
       return { ...t, x: 600, y: 150 };
     });
@@ -241,6 +247,7 @@ const StationYardLayout = ({
               <g
                 key={`dec-${d.train_id}`}
                 transform={`translate(${d.x}, ${d.y})`}
+                style={{ transition: "transform 0.5s linear" }}
               >
                 <circle
                   r={6}

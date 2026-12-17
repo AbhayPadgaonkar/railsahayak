@@ -76,6 +76,9 @@ export interface DecisionTrain {
   allow_movement: boolean;
   max_speed: number | null;
   signal_state: string;
+  position?: number;
+  speed_kmph?: number;
+  train_type?: string;
 }
 
 export async function getSensorSnapshot(stationId?: string): Promise<SensorSnapshot> {

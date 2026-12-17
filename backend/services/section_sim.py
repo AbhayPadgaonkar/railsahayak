@@ -174,6 +174,9 @@ class SectionSim:
             t.block_id == block_id and t.line_id == line_id for t in self.trains
         )
 
+    def _is_block_free(self, block_id: str, line_id: str) -> bool:
+        return not self._occupied(block_id, line_id)
+
     def occupied_lines(self) -> set[str]:
         return {f"{t.block_id}|{t.line_id}" for t in self.trains}
 
@@ -230,6 +233,11 @@ class SectionSim:
 
             seq = self._traversal(entry["line_id"])
             head = seq[blocks_advanced] if blocks_advanced < len(seq) else seq[-1]
+
+            # Never place two trains in the same block on the same line.
+            if not self._is_block_free(head, entry["line_id"]):
+                entry["_spawned"] = True
+                continue
 
             entry["_spawned"] = True
             self.trains.append(
@@ -351,6 +359,8 @@ class SectionSim:
             seq = self._traversal(line_id)
             if not seq:
                 continue
+            if not self._is_block_free(block_id, line_id):
+                continue
             speed = decision.get("max_speed") or 90
             self.trains.append(
                 SimTrain(
@@ -413,7 +423,7 @@ class SectionSim:
                 continue
 
             next_block = self._next_block(train)
-            if next_block and not self._occupied(next_block, train.line_id):
+            if next_block and self._is_block_free(next_block, train.line_id):
                 train.block_id = next_block
                 train.position = 0.0
             elif not next_block:

@@ -56,6 +56,11 @@ def _live_trains_for_station(station_id: str):
             **decision,
             "block_id": block_id,
             "line_id": line_id,
+            "position": sim.position if sim else 0.0,
+            "speed_kmph": sim.speed_kmph
+            if sim
+            else (decision.get("max_speed") or 0),
+            "train_type": sim.train_type if sim else "PASSENGER",
         }
 
     for t in section_sim.trains:
@@ -68,6 +73,8 @@ def _live_trains_for_station(station_id: str):
             "train_type": t.train_type,
             "block_id": t.block_id,
             "line_id": t.line_id,
+            "position": t.position,
+            "speed_kmph": t.speed_kmph,
             "allow_movement": True,
             "max_speed": t.speed_kmph,
             "signal_state": "GREEN",
