@@ -73,15 +73,8 @@
       "id": "Loop_Starter_UP_ST_B1",
       "name": "Loop Starter UP",
       "line": "UP_LOOP",
-      "at_x": 400,
-      "initial_state": "red"
-    },
-    {
-      "id": "Loop_Exit_UP_ST_B1",
-      "name": "Loop Exit UP",
-      "line": "UP_LOOP",
       "at_x": 600,
-      "initial_state": "green"
+      "initial_state": "red"
     },
     {
       "id": "Outer_Warner_DN_ST_B1",
@@ -112,7 +105,7 @@
     {
       "id": "ST_B1_AB",
       "next_blocks": [
-        "ST_A2_CD",
+        "ST_A2_DE",
         "ST_B1_BC"
       ],
       "lines": [
@@ -156,17 +149,36 @@
       "id": "ST_B1_CD",
       "next_blocks": [
         "ST_B1_BC",
-        "ST_B2_AB"
+        "ST_B1_DE"
       ],
       "lines": [
         {
           "line": "UP_MAIN",
           "from_x": 700,
-          "to_x": 1000
+          "to_x": 900
         },
         {
           "line": "DN_MAIN",
           "from_x": 700,
+          "to_x": 900
+        }
+      ]
+    },
+    {
+      "id": "ST_B1_DE",
+      "next_blocks": [
+        "ST_B1_CD",
+        "ST_B2_AB"
+      ],
+      "lines": [
+        {
+          "line": "UP_MAIN",
+          "from_x": 900,
+          "to_x": 1000
+        },
+        {
+          "line": "DN_MAIN",
+          "from_x": 900,
           "to_x": 1000
         }
       ]
@@ -191,8 +203,15 @@
       "id": "TC_ST_B1_UP_EXIT",
       "line": "UP_MAIN",
       "from_x": 700,
-      "to_x": 1000,
+      "to_x": 900,
       "block": "ST_B1_CD"
+    },
+    {
+      "id": "TC_ST_B1_UP_TAIL",
+      "line": "UP_MAIN",
+      "from_x": 900,
+      "to_x": 1000,
+      "block": "ST_B1_DE"
     },
     {
       "id": "TC_ST_B1_DN_EXIT",
@@ -212,8 +231,15 @@
       "id": "TC_ST_B1_DN_ENTRY",
       "line": "DN_MAIN",
       "from_x": 700,
-      "to_x": 1000,
+      "to_x": 900,
       "block": "ST_B1_CD"
+    },
+    {
+      "id": "TC_ST_B1_DN_TAIL",
+      "line": "DN_MAIN",
+      "from_x": 900,
+      "to_x": 1000,
+      "block": "ST_B1_DE"
     },
     {
       "id": "TC_ST_B1_LOOP",

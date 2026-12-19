@@ -13,7 +13,7 @@ import {
   YardInfo,
 } from "@/lib/api";
 
-const POLL_INTERVAL_MS = 5000;
+const POLL_INTERVAL_MS = 1000;
 const VALID_ID = /^[a-z0-9_-]+$/;
 
 const YardLive = () => {

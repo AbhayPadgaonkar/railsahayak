@@ -35,6 +35,13 @@ STOPS = {
     ],
 }
 
+# Loop-capable stations per main-line direction. Trains routed into a loop
+# run on UP_LOOP/DN_LOOP through that station's block and rejoin the main line.
+LOOP_STATIONS = {
+    "UP_MAIN": ["st_a1", "st_a2", "st_b1"],
+    "DN_MAIN": ["st_b2", "st_a2", "st_a1"],
+}
+
 # Indian Railways-style train number pools per type
 ID_POOLS = {
     "VANDE_BHARAT": [22435, 22436, 20901, 20902, 22425, 22426],
@@ -122,7 +129,7 @@ def generate() -> dict:
 
             stops = make_stop_list(line_id, train_type)
 
-            trains.append({
+            entry = {
                 "train_id": train_id,
                 "train_type": train_type,
                 "line_id": line_id,
@@ -130,7 +137,12 @@ def generate() -> dict:
                 "speed_kmph": spec["speed"],
                 "delay_min": delay_min,
                 "stops": stops,
-            })
+            }
+            # Some trains are routed through a station loop instead of the
+            # station's main-line block.
+            if random.random() < 0.3:
+                entry["loop_station"] = random.choice(LOOP_STATIONS[line_id])
+            trains.append(entry)
 
     return {
         "section_id": "PROTO_LINE",

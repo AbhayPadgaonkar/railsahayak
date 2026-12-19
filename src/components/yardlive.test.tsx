@@ -92,7 +92,7 @@ describe("YardLive", () => {
         expect(getSensorSnapshot).toHaveBeenCalledWith("st_a1");
       });
       getSensorSnapshot.mockClear();
-      await vi.advanceTimersByTimeAsync(5000);
+      await vi.advanceTimersByTimeAsync(1000);
       expect(getSensorSnapshot).toHaveBeenCalledWith("st_a1");
     } finally {
       console.error = originalError;

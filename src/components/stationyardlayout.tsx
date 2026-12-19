@@ -85,7 +85,7 @@ const StationYardLayout = ({
         const position = Math.min(1, Math.max(0, t.position ?? 0.5));
         const width = span.to_x - span.from_x;
         const x =
-          line?.direction === "DN"
+          line?.direction === "DN" || line?.id.startsWith("DN_")
             ? span.to_x - position * width
             : span.from_x + position * width;
         return { ...t, x, y: line?.y ?? 150 };
@@ -238,7 +238,6 @@ const StationYardLayout = ({
                 strokeWidth={6}
                 strokeDasharray={segment.isBlock ? "8 4" : "none"}
                 fill="none"
-                style={{ transition: "stroke 0.5s ease" }}
               />
             ))}
 
@@ -247,7 +246,7 @@ const StationYardLayout = ({
               <g
                 key={`dec-${d.train_id}`}
                 transform={`translate(${d.x}, ${d.y})`}
-                style={{ transition: "transform 0.5s linear" }}
+                style={{ transition: "transform 1s linear" }}
               >
                 <circle
                   r={6}

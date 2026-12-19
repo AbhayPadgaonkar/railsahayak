@@ -38,10 +38,21 @@ class TestSignalAspectComputation:
             yard = _load_yard(station_id)
             loop_lines = {l["id"] for l in yard["lines"] if "LOOP" in l["id"]}
             for sig in yard["signals"]:
-                if "Loop_Starter" in sig["id"] or "Loop_Exit" in sig["id"]:
+                if "Loop" in sig["id"]:
                     assert sig["line"] in loop_lines, (
                         f"{station_id}: {sig['id']} not on loop line"
                     )
+
+    def test_no_loop_exit_signals_remain(self):
+        # Home authorises the loop route; a single departure signal per loop
+        # direction sits at the loop exit, so entry-side starters and separate
+        # "Loop Exit" signals are redundant.
+        for station_id in ["st_a1", "st_a2", "st_b1", "st_b2"]:
+            yard = _load_yard(station_id)
+            for sig in yard["signals"]:
+                assert "Loop_Exit" not in sig["id"], (
+                    f"{station_id}: redundant loop exit signal {sig['id']}"
+                )
 
     def test_c_stations_have_no_loop_signals(self):
         for station_id in ["st_c1", "st_c2"]:
@@ -49,26 +60,30 @@ class TestSignalAspectComputation:
             for sig in yard["signals"]:
                 assert "Loop" not in sig["id"], f"{station_id} should not have loop signals"
 
-    def test_a_stations_have_both_up_and_dn_loops(self):
+    def test_a_stations_have_one_loop_departure_per_direction(self):
         for station_id in ["st_a1", "st_a2"]:
             yard = _load_yard(station_id)
-            sig_ids = {s["id"] for s in yard["signals"]}
-            assert any("Loop_Starter_UP" in s for s in sig_ids), f"{station_id} missing UP loop starter"
-            assert any("Loop_Starter_DN" in s for s in sig_ids), f"{station_id} missing DN loop starter"
-            assert any("Loop_Exit_UP" in s for s in sig_ids), f"{station_id} missing UP loop exit"
-            assert any("Loop_Exit_DN" in s for s in sig_ids), f"{station_id} missing DN loop exit"
+            loop_sigs = {s["id"]: s for s in yard["signals"] if "Loop" in s["id"]}
+            suffix = station_id.upper()
+            assert set(loop_sigs) == {
+                f"Loop_Starter_UP_{suffix}",
+                f"Loop_Starter_DN_{suffix}",
+            }
+            # Departure signals sit at the exit end, not the loop entry.
+            assert loop_sigs[f"Loop_Starter_UP_{suffix}"]["at_x"] == 600
+            assert loop_sigs[f"Loop_Starter_DN_{suffix}"]["at_x"] == 400
 
-    def test_b1_has_up_loop_only(self):
+    def test_b1_has_up_loop_departure_only(self):
         yard = _load_yard("st_b1")
-        sig_ids = {s["id"] for s in yard["signals"]}
-        assert any("Loop_Starter_UP" in s for s in sig_ids)
-        assert not any("Loop_Starter_DN" in s for s in sig_ids), "B1 should not have DN loop"
+        loop_sigs = {s["id"]: s for s in yard["signals"] if "Loop" in s["id"]}
+        assert set(loop_sigs) == {"Loop_Starter_UP_ST_B1"}
+        assert loop_sigs["Loop_Starter_UP_ST_B1"]["at_x"] == 600
 
-    def test_b2_has_dn_loop_only(self):
+    def test_b2_has_dn_loop_departure_only(self):
         yard = _load_yard("st_b2")
-        sig_ids = {s["id"] for s in yard["signals"]}
-        assert any("Loop_Starter_DN" in s for s in sig_ids)
-        assert not any("Loop_Starter_UP" in s for s in sig_ids), "B2 should not have UP loop"
+        loop_sigs = {s["id"]: s for s in yard["signals"] if "Loop" in s["id"]}
+        assert set(loop_sigs) == {"Loop_Starter_DN_ST_B2"}
+        assert loop_sigs["Loop_Starter_DN_ST_B2"]["at_x"] == 400
 
     def test_signal_positions_within_canvas(self):
         for station_id in ["st_a1", "st_a2", "st_b1", "st_b2", "st_c1", "st_c2"]:
@@ -127,19 +142,53 @@ class TestSignalInterlocking:
 class TestYardGridLayout:
     """Tests for the 10-unit grid layout consistency."""
 
-    def test_block_boundaries_at_300_700(self):
+    def test_block_boundaries_at_300_700_900(self):
         for station_id in ["st_a1", "st_a2", "st_b1", "st_b2", "st_c1", "st_c2"]:
             yard = _load_yard(station_id)
             for block in yard["blocks"]:
                 for line_span in block["lines"]:
                     if line_span["line"] in ("UP_MAIN", "DN_MAIN"):
-                        # Block boundaries should be at 0, 300, 700, 1000
-                        assert line_span["from_x"] in (0, 300, 700), (
+                        # Block boundaries should be at 0, 300, 700, 900, 1000
+                        assert line_span["from_x"] in (0, 300, 700, 900), (
                             f"{station_id}: block {block['id']} {line_span['line']} from_x={line_span['from_x']}"
                         )
-                        assert line_span["to_x"] in (300, 700, 1000), (
+                        assert line_span["to_x"] in (300, 700, 900, 1000), (
                             f"{station_id}: block {block['id']} {line_span['line']} to_x={line_span['to_x']}"
                         )
+
+    def test_cd_split_into_cd_and_de_before_next_station(self):
+        for station_id in ["st_a1", "st_a2", "st_b1", "st_b2", "st_c1", "st_c2"]:
+            yard = _load_yard(station_id)
+            prefix = station_id.upper()
+            blocks = {b["id"]: b for b in yard["blocks"]}
+            assert f"{prefix}_CD" in blocks and f"{prefix}_DE" in blocks
+            cd_span = next(
+                s for s in blocks[f"{prefix}_CD"]["lines"] if s["line"] == "UP_MAIN"
+            )
+            de_span = next(
+                s for s in blocks[f"{prefix}_DE"]["lines"] if s["line"] == "UP_MAIN"
+            )
+            assert (cd_span["from_x"], cd_span["to_x"]) == (700, 900)
+            assert (de_span["from_x"], de_span["to_x"]) == (900, 1000)
+            assert f"{prefix}_DE" in blocks[f"{prefix}_CD"]["next_blocks"]
+            assert f"{prefix}_CD" in blocks[f"{prefix}_DE"]["next_blocks"]
+
+    def test_sections_cover_cd_and_de_separately(self):
+        for station_id in ["st_a1", "st_a2", "st_b1", "st_b2", "st_c1", "st_c2"]:
+            yard = _load_yard(station_id)
+            prefix = station_id.upper()
+            for line_id in ("UP_MAIN", "DN_MAIN"):
+                spans = sorted(
+                    (s["from_x"], s["to_x"], s["block"])
+                    for s in yard["sections"]
+                    if s["line"] == line_id
+                )
+                assert spans == [
+                    (0, 300, f"{prefix}_AB"),
+                    (300, 700, f"{prefix}_BC"),
+                    (700, 900, f"{prefix}_CD"),
+                    (900, 1000, f"{prefix}_DE"),
+                ], f"{station_id} {line_id} sections: {spans}"
 
     def test_main_line_y_positions(self):
         for station_id in ["st_a1", "st_a2", "st_b1", "st_b2", "st_c1", "st_c2"]:
