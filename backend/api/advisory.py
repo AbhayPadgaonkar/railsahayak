@@ -146,72 +146,91 @@ def _build_advisories() -> list[Advisory]:
     if not roster:
         return []
 
-    profiles = []
-    intended_blocks = {}
-    gradients = {}
-
+    # Only compare trains currently inside the same section. Once a train
+    # passes through a section it leaves that section's roster, so any
+    # advisory referencing it disappears from that controller's feed.
+    sections_in_play: list[tuple[dict, list[dict]]] = []
+    by_section: dict[str, list[dict]] = {}
     for entry in roster:
-        profile = build_train_profile(
-            train_id=entry["train_id"],
-            train_type=TrainType[entry["train_type"]],
-            max_speed=entry["sectional_speed"],
-        )
-        profiles.append(profile)
-        intended_blocks[entry["train_id"]] = entry["block_id"]
-        gradient = _gradient_for(entry["block_id"])
-        if gradient:
-            gradients[entry["block_id"]] = gradient
+        section = _section_of(entry["block_id"])
+        if not section:
+            continue
+        sec_id = section["section_id"]
+        if sec_id not in by_section:
+            by_section[sec_id] = []
+            sections_in_play.append((section, by_section[sec_id]))
+        by_section[sec_id].append(entry)
 
-    conflicts = detect_conflicts(
-        train_profiles=profiles,
-        intended_blocks=intended_blocks,
-        gradients=gradients,
-    )
+    advisories: list[Advisory] = []
+    for section, entries in sections_in_play:
+        profiles = []
+        intended_blocks = {}
+        gradients = {}
 
-    advisories = []
-    for i, conflict in enumerate(conflicts):
-        primary = conflict.affected_trains[0]
-        block = intended_blocks.get(primary, "")
-
-        gradient_meta = _gradient_for(block)
-        delay = predict_delay(
-            train_id=primary,
-            train_type=_train_type_of(profiles, primary),
-            sectional_speed=_speed_of(profiles, primary),
-            gradient_value=(gradient_meta.get("value") if gradient_meta else None),
-        ).predicted_delay_min
-
-        title = STRATEGY_LABELS.get(
-            conflict.suggested_strategies[0]
-            if conflict.suggested_strategies
-            else "",
-            conflict.conflict_type.value,
-        )
-        section = _section_of(block)
-        section_id = section["section_id"] if section else None
-        section_name = f"{section['name']} ({section['controller_id']})" if section else None
-        location = ", ".join(
-            dict.fromkeys(intended_blocks.get(t, block) for t in conflict.affected_trains)
-        )
-        description = (
-            f"{conflict.description} (trains: {', '.join(conflict.affected_trains)}). "
-            f"Recommended: {', '.join(conflict.suggested_strategies) or 'monitor'}."
-        )
-
-        advisories.append(
-            Advisory(
-                id=f"advisory-{i + 1}",
-                title=title,
-                priority=conflict.risk_level.value,
-                location=location,
-                duration=f"≈ {delay:.0f} mins predicted delay" if delay > 0 else "Ongoing",
-                description=description,
-                affected_trains=conflict.affected_trains,
-                strategies=conflict.suggested_strategies,
-                section_id=section_id,
-                section_name=section_name,
+        for entry in entries:
+            profile = build_train_profile(
+                train_id=entry["train_id"],
+                train_type=TrainType[entry["train_type"]],
+                max_speed=entry["sectional_speed"],
             )
+            profiles.append(profile)
+            intended_blocks[entry["train_id"]] = entry["block_id"]
+            gradient = _gradient_for(entry["block_id"])
+            if gradient:
+                gradients[entry["block_id"]] = gradient
+
+        conflicts = detect_conflicts(
+            train_profiles=profiles,
+            intended_blocks=intended_blocks,
+            gradients=gradients,
         )
+
+        section_id = section["section_id"]
+        section_name = f"{section['name']} ({section['controller_id']})"
+        for conflict in conflicts:
+            primary = conflict.affected_trains[0]
+            block = intended_blocks.get(primary, "")
+
+            gradient_meta = _gradient_for(block)
+            delay = predict_delay(
+                train_id=primary,
+                train_type=_train_type_of(profiles, primary),
+                sectional_speed=_speed_of(profiles, primary),
+                gradient_value=(gradient_meta.get("value") if gradient_meta else None),
+            ).predicted_delay_min
+
+            title = STRATEGY_LABELS.get(
+                conflict.suggested_strategies[0]
+                if conflict.suggested_strategies
+                else "",
+                conflict.conflict_type.value,
+            )
+            location = ", ".join(
+                dict.fromkeys(
+                    intended_blocks.get(t, block) for t in conflict.affected_trains
+                )
+            )
+            description = (
+                f"{conflict.description} (trains: {', '.join(conflict.affected_trains)}). "
+                f"Recommended: {', '.join(conflict.suggested_strategies) or 'monitor'}."
+            )
+
+            advisories.append(
+                Advisory(
+                    id=f"advisory-{len(advisories) + 1}",
+                    title=title,
+                    priority=conflict.risk_level.value,
+                    location=location,
+                    duration=f"≈ {delay:.0f} mins predicted delay"
+                    if delay > 0
+                    else "Ongoing",
+                    description=description,
+                    affected_trains=conflict.affected_trains,
+                    strategies=conflict.suggested_strategies,
+                    section_id=section_id,
+                    section_name=section_name,
+                )
+            )
 
     return advisories
 

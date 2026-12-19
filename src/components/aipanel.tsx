@@ -1,25 +1,19 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Advisory, applyAdvisory, getAdvisories } from "@/lib/api";
+import { Advisory, getAdvisories } from "@/lib/api";
+
+const POLL_INTERVAL_MS = 2000;
 
 // Individual recommendation card component
 const RecommendationCard = ({
-  id,
   title,
   priority,
   location,
   duration,
   description,
-  pending,
-  onAccept,
-  onDismiss,
   section_name,
-}: Advisory & {
-  pending?: "accept" | "dismiss" | null;
-  onAccept: (id: string) => void;
-  onDismiss: (id: string) => void;
-}) => {
+}: Advisory) => {
   const priorityColorClass = {
     HIGH: "bg-red-700 text-red-100",
     MEDIUM: "bg-orange-700 text-orange-100",
@@ -49,23 +43,6 @@ const RecommendationCard = ({
           <strong className="text-gray-300">Duration:</strong> {duration}
         </p>
         <p className="text-[11px] text-gray-500 italic mb-2 line-clamp-2">{description}</p>
-      </div>
-
-      <div className="flex gap-1.5">
-        <button
-          onClick={() => onAccept(id)}
-          disabled={pending === "accept"}
-          className="flex-1 bg-green-700 hover:bg-green-600 disabled:bg-green-900 disabled:cursor-wait text-white font-semibold py-1 rounded-md transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50 text-[11px]"
-        >
-          {pending === "accept" ? "Applying…" : "Accept"}
-        </button>
-        <button
-          onClick={() => onDismiss(id)}
-          disabled={pending === "dismiss"}
-          className="flex-1 bg-gray-700 hover:bg-gray-600 disabled:bg-gray-800 disabled:cursor-wait text-gray-200 font-semibold py-1 rounded-md transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-opacity-50 text-[11px]"
-        >
-          {pending === "dismiss" ? "Dismissing…" : "Dismiss"}
-        </button>
       </div>
     </div>
   );
@@ -104,7 +81,9 @@ const AIRecommendationPanel = () => {
     const load = async () => {
       try {
         const res = await getAdvisories();
-        if (active) setRecommendations(res.advisories);
+        if (!active) return;
+        setRecommendations(res.advisories);
+        setError(null);
       } catch (e) {
         if (active) {
           setError(e instanceof Error ? e.message : "Failed to load advisories");
@@ -114,16 +93,14 @@ const AIRecommendationPanel = () => {
       }
     };
     load();
+    const intervalId = setInterval(load, POLL_INTERVAL_MS);
     return () => {
       active = false;
+      clearInterval(intervalId);
     };
   }, []);
 
   const [currentPage, setCurrentPage] = useState(1);
-  const [pendingIds, setPendingIds] = useState<
-    Record<string, "accept" | "dismiss">
-  >({});
-  const [actionError, setActionError] = useState<string | null>(null);
   const itemsPerPage = useItemsPerPage();
   useEffect(() => {
     if (
@@ -133,28 +110,6 @@ const AIRecommendationPanel = () => {
       setCurrentPage(1);
     }
   }, [itemsPerPage, recommendations.length, currentPage]);
-
-  const runAction = async (id: string, action: "accept" | "dismiss") => {
-    setActionError(null);
-    setPendingIds((prev) => ({ ...prev, [id]: action }));
-    try {
-      await applyAdvisory(id, action);
-      setRecommendations((prev) => prev.filter((r) => r.id !== id));
-    } catch (e) {
-      setActionError(
-        e instanceof Error ? e.message : `Failed to ${action} advisory`
-      );
-    } finally {
-      setPendingIds((prev) => {
-        const next = { ...prev };
-        delete next[id];
-        return next;
-      });
-    }
-  };
-
-  const handleAccept = (id: string) => runAction(id, "accept");
-  const handleDismiss = (id: string) => runAction(id, "dismiss");
 
   if (itemsPerPage === null) return null; // Wait until client mounts
 
@@ -170,9 +125,6 @@ const AIRecommendationPanel = () => {
     <div className="bottom-0 left-0 right-0 z-50 p-2 bg-gray-950/80 border-t border-gray-800 backdrop-blur-sm rounded-t-lg flex flex-col flex-1 min-h-0">
       <div className="flex justify-between items-center mb-1 px-2">
         <h2 className="text-base font-bold text-gray-100">AI Recommendations</h2>
-        {actionError && (
-          <p className="text-[11px] text-red-400">{actionError}</p>
-        )}
         {totalPages > 1 && (
           <div className="flex items-center gap-3">
             <button
@@ -207,13 +159,7 @@ const AIRecommendationPanel = () => {
           </p>
         ) : (
           currentRecommendations.map((rec) => (
-            <RecommendationCard
-              key={rec.id}
-              {...rec}
-              pending={pendingIds[rec.id] ?? null}
-              onAccept={handleAccept}
-              onDismiss={handleDismiss}
-            />
+            <RecommendationCard key={rec.id} {...rec} />
           ))
         )}
       </div>
