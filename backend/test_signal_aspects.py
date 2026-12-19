@@ -173,7 +173,7 @@ class TestYardGridLayout:
             assert f"{prefix}_DE" in blocks[f"{prefix}_CD"]["next_blocks"]
             assert f"{prefix}_CD" in blocks[f"{prefix}_DE"]["next_blocks"]
 
-    def test_sections_cover_cd_and_de_separately(self):
+    def test_sections_split_entry_and_cd_de_before_next_station(self):
         for station_id in ["st_a1", "st_a2", "st_b1", "st_b2", "st_c1", "st_c2"]:
             yard = _load_yard(station_id)
             prefix = station_id.upper()
@@ -184,7 +184,8 @@ class TestYardGridLayout:
                     if s["line"] == line_id
                 )
                 assert spans == [
-                    (0, 300, f"{prefix}_AB"),
+                    (0, 100, f"{prefix}_AB"),
+                    (100, 300, f"{prefix}_AB"),
                     (300, 700, f"{prefix}_BC"),
                     (700, 900, f"{prefix}_CD"),
                     (900, 1000, f"{prefix}_DE"),

@@ -53,6 +53,53 @@ describe("StationYardLayout", () => {
     expect(redPaths.length).toBeGreaterThan(0);
   });
 
+  it("colors the leftmost track slices independently when a block has split sections", () => {
+    const schema = makeSchema({
+      signals: [
+        { id: "OW_UP", name: "Outer UP", line: "UP_MAIN", at_x: 100, initial_state: "green" },
+        { id: "HOME_UP", name: "Home UP", line: "UP_MAIN", at_x: 300, initial_state: "green" },
+      ],
+      sections: [
+        { id: "TC_AB_APPROACH_UP", line: "UP_MAIN", from_x: 0, to_x: 100, block: "ST_A1_AB" },
+        { id: "TC_AB_ENTRY_UP", line: "UP_MAIN", from_x: 100, to_x: 300, block: "ST_A1_AB" },
+        { id: "TC_BC_UP", line: "UP_MAIN", from_x: 300, to_x: 600, block: "ST_A1_BC" },
+        { id: "TC_AB_DN", line: "DN_MAIN", from_x: 0, to_x: 300, block: "ST_A1_AB" },
+        { id: "TC_BC_DN", line: "DN_MAIN", from_x: 300, to_x: 600, block: "ST_A1_BC" },
+      ],
+    });
+    const baseZones = {
+      TC_AB_APPROACH_UP: true,
+      TC_AB_ENTRY_UP: false,
+      TC_BC_UP: false,
+      TC_AB_DN: false,
+      TC_BC_DN: false,
+    };
+    const { container, rerender } = render(
+      <StationYardLayout
+        schema={schema}
+        sensorState={sensorSnapshot({ zones: baseZones, signals: {}, trains: [] })}
+      />
+    );
+    const stroke = (id: string) =>
+      container.querySelector(`#${id}`)?.getAttribute("stroke");
+
+    expect(stroke("UP_MAIN__0")).toBe("#ef4444");
+    expect(stroke("UP_MAIN__1")).toBe("#22c55e");
+
+    rerender(
+      <StationYardLayout
+        schema={schema}
+        sensorState={sensorSnapshot({
+          zones: { ...baseZones, TC_AB_APPROACH_UP: false, TC_AB_ENTRY_UP: true },
+          signals: {},
+          trains: [],
+        })}
+      />
+    );
+    expect(stroke("UP_MAIN__0")).toBe("#22c55e");
+    expect(stroke("UP_MAIN__1")).toBe("#ef4444");
+  });
+
   it("renders decision markers with train ids, speed labels and hold/go colors", () => {
     const { container } = render(
       <StationYardLayout

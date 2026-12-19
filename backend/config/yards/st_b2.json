@@ -186,9 +186,16 @@
   ],
   "sections": [
     {
-      "id": "TC_ST_B2_UP_ENTRY",
+      "id": "TC_ST_B2_UP_ENTRY_APPROACH",
       "line": "UP_MAIN",
       "from_x": 0,
+      "to_x": 100,
+      "block": "ST_B2_AB"
+    },
+    {
+      "id": "TC_ST_B2_UP_ENTRY",
+      "line": "UP_MAIN",
+      "from_x": 100,
       "to_x": 300,
       "block": "ST_B2_AB"
     },
@@ -214,9 +221,16 @@
       "block": "ST_B2_DE"
     },
     {
-      "id": "TC_ST_B2_DN_EXIT",
+      "id": "TC_ST_B2_DN_EXIT_TAIL",
       "line": "DN_MAIN",
       "from_x": 0,
+      "to_x": 100,
+      "block": "ST_B2_AB"
+    },
+    {
+      "id": "TC_ST_B2_DN_EXIT",
+      "line": "DN_MAIN",
+      "from_x": 100,
       "to_x": 300,
       "block": "ST_B2_AB"
     },
