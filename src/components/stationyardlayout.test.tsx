@@ -71,6 +71,150 @@ describe("StationYardLayout", () => {
     expect(holdCircles.length).toBeGreaterThanOrEqual(1);
   });
 
+  it("positions train markers inside their block according to line direction", () => {
+    const { container } = render(
+      <StationYardLayout
+        schema={makeSchema()}
+        sensorState={sensorSnapshot({
+          trains: [
+            {
+              train_id: "UP-T",
+              block_id: "ST_A1_AB",
+              line_id: "UP_MAIN",
+              position: 0.25,
+              allow_movement: true,
+              max_speed: 80,
+              signal_state: "GREEN",
+            },
+            {
+              train_id: "DN-T",
+              block_id: "ST_A1_BC",
+              line_id: "DN_MAIN",
+              position: 0.25,
+              allow_movement: false,
+              max_speed: null,
+              signal_state: "RED",
+            },
+          ],
+        })}
+      />
+    );
+
+    const markerGroup = (label: string) =>
+      Array.from(container.querySelectorAll("text"))
+        .find((el) => el.textContent?.startsWith(label))
+        ?.closest("g");
+
+    expect(markerGroup("UP-T")?.getAttribute("transform")).toBe("translate(75, 50)");
+    expect(markerGroup("DN-T")?.getAttribute("transform")).toBe("translate(525, 100)");
+  });
+
+  it("positions DN_LOOP train markers in the DN direction", () => {
+    const base = makeSchema();
+    const { container } = render(
+      <StationYardLayout
+        schema={makeSchema({
+          lines: [
+            ...base.lines,
+            { id: "DN_LOOP", y: 150, direction: "COMMON", from_x: 400, to_x: 600 },
+          ],
+          blocks: base.blocks.map((b) =>
+            b.id === "ST_A1_BC"
+              ? {
+                  ...b,
+                  lines: [
+                    ...b.lines,
+                    { line: "DN_LOOP", from_x: 400, to_x: 600 },
+                  ],
+                }
+              : b
+          ),
+          sections: [
+            ...(base.sections ?? []),
+            {
+              id: "TC_ST_A1_DN_LOOP",
+              line: "DN_LOOP",
+              from_x: 400,
+              to_x: 600,
+              block: "ST_A1_BC",
+            },
+          ],
+        })}
+        sensorState={sensorSnapshot({
+          trains: [
+            {
+              train_id: "LOOP-DN",
+              block_id: "ST_A1_BC",
+              line_id: "DN_LOOP",
+              position: 0.25,
+              allow_movement: true,
+              max_speed: 60,
+              signal_state: "GREEN",
+            },
+          ],
+        })}
+      />
+    );
+
+    const markerGroup = Array.from(container.querySelectorAll("text"))
+      .find((el) => el.textContent?.startsWith("LOOP-DN"))
+      ?.closest("g");
+    // DN loop travel runs from x=600 down to x=400.
+    expect(markerGroup?.getAttribute("transform")).toBe("translate(550, 150)");
+  });
+
+  it("renders live signal aspects from the sensor snapshot", () => {
+    const schema = makeSchema({
+      signals: [
+        { id: "S_RED", name: "Red", line: "UP_MAIN", at_x: 100, initial_state: "green" },
+        { id: "S_SY", name: "Single Yellow", line: "UP_MAIN", at_x: 200, initial_state: "green" },
+        { id: "S_DY", name: "Double Yellow", line: "UP_MAIN", at_x: 300, initial_state: "green" },
+        { id: "S_GREEN", name: "Green", line: "UP_MAIN", at_x: 400, initial_state: "red" },
+      ],
+    });
+    const snapshot = sensorSnapshot({
+      signals: {
+        S_RED: "red",
+        S_SY: "single_yellow",
+        S_DY: "double_yellow",
+        S_GREEN: "green",
+      },
+      trains: [],
+    });
+
+    const { container, rerender } = render(
+      <StationYardLayout schema={schema} sensorState={snapshot} />
+    );
+    const lit = (fill: string) =>
+      Array.from(container.querySelectorAll("svg circle")).filter(
+        (c) => c.getAttribute("fill") === fill
+      ).length;
+
+    expect(lit("red")).toBe(1);
+    // single yellow lamp lit for single_yellow and double_yellow signs,
+    // plus the second yellow lamp on the double_yellow sign.
+    expect(lit("#facc15")).toBe(3);
+    expect(lit("limegreen")).toBe(1);
+
+    rerender(
+      <StationYardLayout
+        schema={schema}
+        sensorState={sensorSnapshot({
+          signals: {
+            S_RED: "green",
+            S_SY: "green",
+            S_DY: "green",
+            S_GREEN: "green",
+          },
+          trains: [],
+        })}
+      />
+    );
+    expect(lit("red")).toBe(0);
+    expect(lit("#facc15")).toBe(0);
+    expect(lit("limegreen")).toBe(4);
+  });
+
   it("falls back to the bundled demo layout when the schema fetch fails", async () => {
     getYardSchema.mockRejectedValue(new Error("unreachable"));
     render(<StationYardLayout stationId="st_unknown" />);

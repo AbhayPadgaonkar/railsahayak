@@ -76,6 +76,9 @@ export interface DecisionTrain {
   allow_movement: boolean;
   max_speed: number | null;
   signal_state: string;
+  position?: number;
+  speed_kmph?: number;
+  train_type?: string;
 }
 
 export async function getSensorSnapshot(stationId?: string): Promise<SensorSnapshot> {
@@ -174,29 +177,6 @@ export async function getAdvisories(): Promise<AdvisoryResponse> {
   const res = await apiFetch(`${API_URL}/advisory`);
   if (!res.ok) {
     throw new Error(`Failed to load advisories (${res.status})`);
-  }
-  return res.json();
-}
-
-export interface AdvisoryActionResult {
-  advisory_id: string;
-  action: string;
-  applied: boolean;
-  decision?: DecisionResult | null;
-}
-
-export async function applyAdvisory(
-  advisoryId: string,
-  action: "accept" | "dismiss"
-): Promise<AdvisoryActionResult> {
-  const res = await apiFetch(`${API_URL}/advisory/apply`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ advisory_id: advisoryId, action }),
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => null);
-    throw new Error(body?.detail ?? `Advisory action failed (${res.status})`);
   }
   return res.json();
 }

@@ -18,55 +18,42 @@
       "scheduled_time": "00:17",
       "speed_kmph": 100,
       "delay_min": 0,
-      "stops": []
-    },
-    {
-      "train_id": "13502",
-      "train_type": "GOODS",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "00:47",
-      "speed_kmph": 60,
-      "delay_min": 5,
-      "stops": []
+      "stops": [],
+      "loop_station": "st_a1"
     },
     {
       "train_id": "12626",
       "train_type": "MAIL_EXPRESS",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "01:41",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "00:47",
       "speed_kmph": 100,
-      "delay_min": 5,
+      "delay_min": 0,
       "stops": [
         {
           "block_id": [
             "ST_C1_BC"
           ],
-          "dwell_min": 3
-        },
-        {
-          "block_id": [
-            "ST_A2_BC"
-          ],
-          "dwell_min": 2
+          "dwell_min": 1
         }
       ]
     },
     {
-      "train_id": "13503",
+      "train_id": "13502",
       "train_type": "GOODS",
       "line_id": "DN_MAIN",
-      "scheduled_time": "01:44",
+      "scheduled_time": "01:00",
       "speed_kmph": 60,
-      "delay_min": 15,
-      "stops": []
+      "delay_min": 0,
+      "stops": [],
+      "loop_station": "st_a2"
     },
     {
-      "train_id": "13504",
+      "train_id": "13503",
       "train_type": "GOODS",
       "line_id": "UP_MAIN",
-      "scheduled_time": "01:45",
+      "scheduled_time": "01:55",
       "speed_kmph": 60,
-      "delay_min": 2,
+      "delay_min": 0,
       "stops": []
     },
     {
@@ -105,19 +92,11 @@
           ],
           "dwell_min": 3
         }
-      ]
+      ],
+      "loop_station": "st_a2"
     },
     {
-      "train_id": "13505",
-      "train_type": "GOODS",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "02:38",
-      "speed_kmph": 60,
-      "delay_min": 0,
-      "stops": []
-    },
-    {
-      "train_id": "13506",
+      "train_id": "13504",
       "train_type": "GOODS",
       "line_id": "UP_MAIN",
       "scheduled_time": "02:51",
@@ -126,7 +105,7 @@
       "stops": []
     },
     {
-      "train_id": "13507",
+      "train_id": "13505",
       "train_type": "GOODS",
       "line_id": "DN_MAIN",
       "scheduled_time": "03:10",
@@ -144,97 +123,118 @@
       "stops": []
     },
     {
-      "train_id": "12724",
-      "train_type": "MAIL_EXPRESS",
-      "line_id": "UP_MAIN",
+      "train_id": "13506",
+      "train_type": "GOODS",
+      "line_id": "DN_MAIN",
       "scheduled_time": "03:53",
-      "speed_kmph": 100,
+      "speed_kmph": 60,
+      "delay_min": 0,
+      "stops": []
+    },
+    {
+      "train_id": "13507",
+      "train_type": "GOODS",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "04:14",
+      "speed_kmph": 60,
       "delay_min": 2,
-      "stops": [
-        {
-          "block_id": [
-            "ST_B1_BC"
-          ],
-          "dwell_min": 2
-        },
-        {
-          "block_id": [
-            "ST_B2_BC"
-          ],
-          "dwell_min": 1
-        }
-      ]
+      "stops": []
     },
     {
       "train_id": "13508",
       "train_type": "GOODS",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "04:02",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "04:35",
       "speed_kmph": 60,
-      "delay_min": 0,
+      "delay_min": 12,
       "stops": []
     },
     {
       "train_id": "13509",
       "train_type": "GOODS",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "04:51",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "04:43",
       "speed_kmph": 60,
-      "delay_min": 5,
+      "delay_min": 0,
       "stops": []
     },
     {
-      "train_id": "14003",
-      "train_type": "MEMU",
+      "train_id": "15003",
+      "train_type": "PASSENGER",
+      "line_id": "DN_MAIN",
+      "scheduled_time": "05:08",
+      "speed_kmph": 90,
+      "delay_min": 0,
+      "stops": [],
+      "loop_station": "st_b2"
+    },
+    {
+      "train_id": "12724",
+      "train_type": "MAIL_EXPRESS",
       "line_id": "UP_MAIN",
       "scheduled_time": "05:09",
-      "speed_kmph": 80,
+      "speed_kmph": 100,
       "delay_min": 0,
       "stops": [
         {
           "block_id": [
-            "ST_C1_BC"
+            "ST_B1_BC"
+          ],
+          "dwell_min": 1
+        },
+        {
+          "block_id": [
+            "ST_B2_BC"
           ],
           "dwell_min": 3
         }
       ]
     },
     {
-      "train_id": "12735",
-      "train_type": "MAIL_EXPRESS",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "05:16",
-      "speed_kmph": 100,
-      "delay_min": 15,
-      "stops": [
-        {
-          "block_id": [
-            "ST_C1_BC"
-          ],
-          "dwell_min": 1
-        }
-      ]
-    },
-    {
       "train_id": "13510",
       "train_type": "GOODS",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "05:29",
+      "line_id": "DN_MAIN",
+      "scheduled_time": "05:15",
       "speed_kmph": 60,
       "delay_min": 0,
       "stops": []
     },
     {
-      "train_id": "12736",
-      "train_type": "MAIL_EXPRESS",
+      "train_id": "15004",
+      "train_type": "PASSENGER",
       "line_id": "UP_MAIN",
-      "scheduled_time": "05:41",
-      "speed_kmph": 100,
+      "scheduled_time": "05:16",
+      "speed_kmph": 90,
       "delay_min": 0,
+      "stops": []
+    },
+    {
+      "train_id": "15005",
+      "train_type": "PASSENGER",
+      "line_id": "DN_MAIN",
+      "scheduled_time": "05:29",
+      "speed_kmph": 90,
+      "delay_min": 5,
       "stops": [
         {
           "block_id": [
-            "ST_C1_BC"
+            "ST_B1_BC"
+          ],
+          "dwell_min": 3
+        }
+      ]
+    },
+    {
+      "train_id": "15006",
+      "train_type": "PASSENGER",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "06:06",
+      "speed_kmph": 90,
+      "delay_min": 8,
+      "stops": [
+        {
+          "block_id": [
+            "ST_A2_BC"
           ],
           "dwell_min": 3
         }
@@ -244,28 +244,141 @@
       "train_id": "22435",
       "train_type": "VANDE_BHARAT",
       "line_id": "UP_MAIN",
-      "scheduled_time": "06:35",
+      "scheduled_time": "06:40",
       "speed_kmph": 130,
       "delay_min": 0,
       "stops": []
     },
     {
-      "train_id": "14004",
+      "train_id": "15007",
+      "train_type": "PASSENGER",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "06:55",
+      "speed_kmph": 90,
+      "delay_min": 12,
+      "stops": [
+        {
+          "block_id": [
+            "ST_A2_BC"
+          ],
+          "dwell_min": 2
+        },
+        {
+          "block_id": [
+            "ST_B2_BC"
+          ],
+          "dwell_min": 1
+        }
+      ]
+    },
+    {
+      "train_id": "15008",
+      "train_type": "PASSENGER",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "07:08",
+      "speed_kmph": 90,
+      "delay_min": 0,
+      "stops": [
+        {
+          "block_id": [
+            "ST_C1_BC"
+          ],
+          "dwell_min": 3
+        },
+        {
+          "block_id": [
+            "ST_A2_BC"
+          ],
+          "dwell_min": 3
+        }
+      ]
+    },
+    {
+      "train_id": "14003",
       "train_type": "MEMU",
       "line_id": "DN_MAIN",
-      "scheduled_time": "06:55",
+      "scheduled_time": "07:30",
       "speed_kmph": 80,
+      "delay_min": 0,
+      "stops": [
+        {
+          "block_id": [
+            "ST_B1_BC"
+          ],
+          "dwell_min": 2
+        }
+      ]
+    },
+    {
+      "train_id": "12735",
+      "train_type": "MAIL_EXPRESS",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "07:42",
+      "speed_kmph": 100,
+      "delay_min": 2,
+      "stops": []
+    },
+    {
+      "train_id": "14004",
+      "train_type": "MEMU",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "08:00",
+      "speed_kmph": 80,
+      "delay_min": 12,
+      "stops": [
+        {
+          "block_id": [
+            "ST_A2_BC"
+          ],
+          "dwell_min": 1
+        },
+        {
+          "block_id": [
+            "ST_B2_BC"
+          ],
+          "dwell_min": 2
+        }
+      ]
+    },
+    {
+      "train_id": "12301",
+      "train_type": "RAJDHANI",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "08:04",
+      "speed_kmph": 110,
       "delay_min": 0,
       "stops": []
     },
     {
+      "train_id": "55001",
+      "train_type": "PASSENGER",
+      "line_id": "DN_MAIN",
+      "scheduled_time": "08:45",
+      "speed_kmph": 90,
+      "delay_min": 5,
+      "stops": [
+        {
+          "block_id": [
+            "ST_C1_BC"
+          ],
+          "dwell_min": 1
+        }
+      ]
+    },
+    {
       "train_id": "14005",
       "train_type": "MEMU",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "07:00",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "09:26",
       "speed_kmph": 80,
       "delay_min": 0,
       "stops": [
+        {
+          "block_id": [
+            "ST_A2_BC"
+          ],
+          "dwell_min": 2
+        },
         {
           "block_id": [
             "ST_C1_BC"
@@ -275,35 +388,28 @@
       ]
     },
     {
-      "train_id": "12009",
-      "train_type": "SHATABDI",
+      "train_id": "13501",
+      "train_type": "GOODS",
       "line_id": "UP_MAIN",
-      "scheduled_time": "07:10",
-      "speed_kmph": 130,
-      "delay_min": 8,
+      "scheduled_time": "09:29",
+      "speed_kmph": 60,
+      "delay_min": 2,
       "stops": []
     },
     {
-      "train_id": "15003",
-      "train_type": "PASSENGER",
+      "train_id": "12736",
+      "train_type": "MAIL_EXPRESS",
       "line_id": "UP_MAIN",
-      "scheduled_time": "07:29",
-      "speed_kmph": 90,
+      "scheduled_time": "09:55",
+      "speed_kmph": 100,
       "delay_min": 0,
-      "stops": [
-        {
-          "block_id": [
-            "ST_A2_BC"
-          ],
-          "dwell_min": 2
-        }
-      ]
+      "stops": []
     },
     {
       "train_id": "22436",
       "train_type": "VANDE_BHARAT",
       "line_id": "UP_MAIN",
-      "scheduled_time": "08:15",
+      "scheduled_time": "10:35",
       "speed_kmph": 130,
       "delay_min": 0,
       "stops": []
@@ -312,101 +418,34 @@
       "train_id": "20901",
       "train_type": "VANDE_BHARAT",
       "line_id": "UP_MAIN",
-      "scheduled_time": "08:19",
+      "scheduled_time": "10:54",
       "speed_kmph": 130,
       "delay_min": 0,
       "stops": []
     },
     {
-      "train_id": "13501",
-      "train_type": "GOODS",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "08:51",
-      "speed_kmph": 60,
-      "delay_min": 0,
-      "stops": []
-    },
-    {
-      "train_id": "15004",
-      "train_type": "PASSENGER",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "08:53",
-      "speed_kmph": 90,
-      "delay_min": 5,
-      "stops": [
-        {
-          "block_id": [
-            "ST_B2_BC"
-          ],
-          "dwell_min": 3
-        }
-      ]
-    },
-    {
-      "train_id": "13502",
-      "train_type": "GOODS",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "09:13",
-      "speed_kmph": 60,
-      "delay_min": 0,
-      "stops": []
-    },
-    {
-      "train_id": "11013",
-      "train_type": "MAIL_EXPRESS",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "09:27",
-      "speed_kmph": 100,
-      "delay_min": 0,
-      "stops": [
-        {
-          "block_id": [
-            "ST_C1_BC"
-          ],
-          "dwell_min": 1
-        }
-      ]
-    },
-    {
-      "train_id": "12301",
+      "train_id": "12302",
       "train_type": "RAJDHANI",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "09:34",
+      "line_id": "DN_MAIN",
+      "scheduled_time": "10:55",
       "speed_kmph": 110,
       "delay_min": 0,
-      "stops": []
-    },
-    {
-      "train_id": "15005",
-      "train_type": "PASSENGER",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "09:59",
-      "speed_kmph": 90,
-      "delay_min": 0,
-      "stops": []
-    },
-    {
-      "train_id": "20902",
-      "train_type": "VANDE_BHARAT",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "10:03",
-      "speed_kmph": 130,
-      "delay_min": 2,
-      "stops": []
+      "stops": [],
+      "loop_station": "st_a2"
     },
     {
       "train_id": "14006",
       "train_type": "MEMU",
       "line_id": "DN_MAIN",
-      "scheduled_time": "10:04",
+      "scheduled_time": "11:00",
       "speed_kmph": 80,
-      "delay_min": 2,
+      "delay_min": 0,
       "stops": [
         {
           "block_id": [
             "ST_A2_BC"
           ],
-          "dwell_min": 2
+          "dwell_min": 1
         },
         {
           "block_id": [
@@ -414,229 +453,76 @@
           ],
           "dwell_min": 2
         }
-      ]
+      ],
+      "loop_station": "st_b2"
     },
     {
-      "train_id": "12302",
-      "train_type": "RAJDHANI",
+      "train_id": "13502",
+      "train_type": "GOODS",
       "line_id": "UP_MAIN",
-      "scheduled_time": "10:14",
-      "speed_kmph": 110,
-      "delay_min": 5,
-      "stops": []
-    },
-    {
-      "train_id": "11014",
-      "train_type": "MAIL_EXPRESS",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "10:57",
-      "speed_kmph": 100,
+      "scheduled_time": "11:10",
+      "speed_kmph": 60,
       "delay_min": 0,
-      "stops": [
-        {
-          "block_id": [
-            "ST_C1_BC"
-          ],
-          "dwell_min": 1
-        }
-      ]
-    },
-    {
-      "train_id": "12951",
-      "train_type": "RAJDHANI",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "11:21",
-      "speed_kmph": 110,
-      "delay_min": 5,
-      "stops": []
-    },
-    {
-      "train_id": "11019",
-      "train_type": "MAIL_EXPRESS",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "11:51",
-      "speed_kmph": 100,
-      "delay_min": 5,
-      "stops": [
-        {
-          "block_id": [
-            "ST_C1_BC"
-          ],
-          "dwell_min": 3
-        },
-        {
-          "block_id": [
-            "ST_B2_BC"
-          ],
-          "dwell_min": 1
-        }
-      ]
-    },
-    {
-      "train_id": "12952",
-      "train_type": "RAJDHANI",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "11:55",
-      "speed_kmph": 110,
-      "delay_min": 0,
-      "stops": []
+      "stops": [],
+      "loop_station": "st_b1"
     },
     {
       "train_id": "64001",
       "train_type": "MEMU",
       "line_id": "UP_MAIN",
-      "scheduled_time": "12:10",
+      "scheduled_time": "11:16",
+      "speed_kmph": 80,
+      "delay_min": 5,
+      "stops": [
+        {
+          "block_id": [
+            "ST_A2_BC"
+          ],
+          "dwell_min": 1
+        },
+        {
+          "block_id": [
+            "ST_B2_BC"
+          ],
+          "dwell_min": 3
+        }
+      ]
+    },
+    {
+      "train_id": "64002",
+      "train_type": "MEMU",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "11:24",
       "speed_kmph": 80,
       "delay_min": 0,
       "stops": [
         {
           "block_id": [
-            "ST_B1_BC"
-          ],
-          "dwell_min": 1
-        },
-        {
-          "block_id": [
-            "ST_C1_BC"
-          ],
-          "dwell_min": 2
-        }
-      ]
-    },
-    {
-      "train_id": "15006",
-      "train_type": "PASSENGER",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "12:15",
-      "speed_kmph": 90,
-      "delay_min": 0,
-      "stops": [
-        {
-          "block_id": [
             "ST_A2_BC"
-          ],
-          "dwell_min": 1
-        }
-      ]
-    },
-    {
-      "train_id": "11020",
-      "train_type": "MAIL_EXPRESS",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "12:26",
-      "speed_kmph": 100,
-      "delay_min": 2,
-      "stops": [
-        {
-          "block_id": [
-            "ST_C1_BC"
           ],
           "dwell_min": 3
         }
-      ]
-    },
-    {
-      "train_id": "15007",
-      "train_type": "PASSENGER",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "12:31",
-      "speed_kmph": 90,
-      "delay_min": 5,
-      "stops": [
-        {
-          "block_id": [
-            "ST_B1_BC"
-          ],
-          "dwell_min": 3
-        },
-        {
-          "block_id": [
-            "ST_A2_BC"
-          ],
-          "dwell_min": 1
-        }
-      ]
-    },
-    {
-      "train_id": "12625",
-      "train_type": "MAIL_EXPRESS",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "12:54",
-      "speed_kmph": 100,
-      "delay_min": 0,
-      "stops": [
-        {
-          "block_id": [
-            "ST_B1_BC"
-          ],
-          "dwell_min": 2
-        }
-      ]
-    },
-    {
-      "train_id": "12626",
-      "train_type": "MAIL_EXPRESS",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "13:36",
-      "speed_kmph": 100,
-      "delay_min": 0,
-      "stops": [
-        {
-          "block_id": [
-            "ST_B2_BC"
-          ],
-          "dwell_min": 2
-        }
-      ]
-    },
-    {
-      "train_id": "12611",
-      "train_type": "MAIL_EXPRESS",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "13:56",
-      "speed_kmph": 100,
-      "delay_min": 2,
-      "stops": [
-        {
-          "block_id": [
-            "ST_B1_BC"
-          ],
-          "dwell_min": 2
-        }
-      ]
-    },
-    {
-      "train_id": "22425",
-      "train_type": "VANDE_BHARAT",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "14:04",
-      "speed_kmph": 130,
-      "delay_min": 0,
-      "stops": []
+      ],
+      "loop_station": "st_b1"
     },
     {
       "train_id": "13503",
       "train_type": "GOODS",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "14:48",
+      "line_id": "DN_MAIN",
+      "scheduled_time": "11:59",
       "speed_kmph": 60,
-      "delay_min": 2,
-      "stops": []
+      "delay_min": 0,
+      "stops": [],
+      "loop_station": "st_a1"
     },
     {
-      "train_id": "15008",
+      "train_id": "55002",
       "train_type": "PASSENGER",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "14:59",
+      "line_id": "DN_MAIN",
+      "scheduled_time": "12:08",
       "speed_kmph": 90,
       "delay_min": 0,
       "stops": [
-        {
-          "block_id": [
-            "ST_B1_BC"
-          ],
-          "dwell_min": 2
-        },
         {
           "block_id": [
             "ST_C1_BC"
@@ -649,277 +535,101 @@
       "train_id": "13504",
       "train_type": "GOODS",
       "line_id": "UP_MAIN",
-      "scheduled_time": "15:19",
+      "scheduled_time": "12:16",
       "speed_kmph": 60,
-      "delay_min": 0,
-      "stops": []
+      "delay_min": 2,
+      "stops": [],
+      "loop_station": "st_a2"
     },
     {
-      "train_id": "13505",
-      "train_type": "GOODS",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "15:34",
-      "speed_kmph": 60,
-      "delay_min": 0,
-      "stops": []
-    },
-    {
-      "train_id": "22426",
-      "train_type": "VANDE_BHARAT",
+      "train_id": "12951",
+      "train_type": "RAJDHANI",
       "line_id": "UP_MAIN",
-      "scheduled_time": "15:45",
-      "speed_kmph": 130,
+      "scheduled_time": "12:25",
+      "speed_kmph": 110,
       "delay_min": 0,
-      "stops": []
+      "stops": [],
+      "loop_station": "st_b1"
     },
     {
-      "train_id": "55001",
-      "train_type": "PASSENGER",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "16:09",
-      "speed_kmph": 90,
-      "delay_min": 0,
-      "stops": []
-    },
-    {
-      "train_id": "55002",
-      "train_type": "PASSENGER",
+      "train_id": "12952",
+      "train_type": "RAJDHANI",
       "line_id": "DN_MAIN",
-      "scheduled_time": "16:17",
-      "speed_kmph": 90,
+      "scheduled_time": "13:33",
+      "speed_kmph": 110,
       "delay_min": 0,
-      "stops": [
-        {
-          "block_id": [
-            "ST_C1_BC"
-          ],
-          "dwell_min": 3
-        },
-        {
-          "block_id": [
-            "ST_A2_BC"
-          ],
-          "dwell_min": 2
-        }
-      ]
+      "stops": [],
+      "loop_station": "st_b2"
     },
     {
       "train_id": "55003",
       "train_type": "PASSENGER",
       "line_id": "UP_MAIN",
-      "scheduled_time": "16:35",
+      "scheduled_time": "13:39",
       "speed_kmph": 90,
-      "delay_min": 8,
+      "delay_min": 0,
       "stops": [
         {
           "block_id": [
-            "ST_B2_BC"
+            "ST_B1_BC"
           ],
-          "dwell_min": 1
+          "dwell_min": 2
         }
-      ]
-    },
-    {
-      "train_id": "64002",
-      "train_type": "MEMU",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "16:47",
-      "speed_kmph": 80,
-      "delay_min": 0,
-      "stops": []
+      ],
+      "loop_station": "st_a1"
     },
     {
       "train_id": "55004",
       "train_type": "PASSENGER",
       "line_id": "UP_MAIN",
-      "scheduled_time": "17:02",
+      "scheduled_time": "13:41",
       "speed_kmph": 90,
-      "delay_min": 0,
-      "stops": []
-    },
-    {
-      "train_id": "15003",
-      "train_type": "PASSENGER",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "17:09",
-      "speed_kmph": 90,
-      "delay_min": 0,
-      "stops": []
-    },
-    {
-      "train_id": "12612",
-      "train_type": "MAIL_EXPRESS",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "17:34",
-      "speed_kmph": 100,
       "delay_min": 0,
       "stops": [
         {
           "block_id": [
             "ST_C1_BC"
           ],
-          "dwell_min": 3
-        }
-      ]
-    },
-    {
-      "train_id": "12010",
-      "train_type": "SHATABDI",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "17:44",
-      "speed_kmph": 130,
-      "delay_min": 0,
-      "stops": []
-    },
-    {
-      "train_id": "12025",
-      "train_type": "SHATABDI",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "17:57",
-      "speed_kmph": 130,
-      "delay_min": 8,
-      "stops": []
-    },
-    {
-      "train_id": "12723",
-      "train_type": "MAIL_EXPRESS",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "18:26",
-      "speed_kmph": 100,
-      "delay_min": 8,
-      "stops": []
-    },
-    {
-      "train_id": "22435",
-      "train_type": "VANDE_BHARAT",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "18:51",
-      "speed_kmph": 130,
-      "delay_min": 8,
-      "stops": []
-    },
-    {
-      "train_id": "13506",
-      "train_type": "GOODS",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "18:59",
-      "speed_kmph": 60,
-      "delay_min": 0,
-      "stops": []
-    },
-    {
-      "train_id": "14003",
-      "train_type": "MEMU",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "19:01",
-      "speed_kmph": 80,
-      "delay_min": 0,
-      "stops": []
-    },
-    {
-      "train_id": "15004",
-      "train_type": "PASSENGER",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "19:12",
-      "speed_kmph": 90,
-      "delay_min": 0,
-      "stops": []
-    },
-    {
-      "train_id": "15005",
-      "train_type": "PASSENGER",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "19:14",
-      "speed_kmph": 90,
-      "delay_min": 15,
-      "stops": []
-    },
-    {
-      "train_id": "15006",
-      "train_type": "PASSENGER",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "19:42",
-      "speed_kmph": 90,
-      "delay_min": 5,
-      "stops": [
+          "dwell_min": 1
+        },
         {
           "block_id": [
-            "ST_B2_BC"
+            "ST_B1_BC"
           ],
-          "dwell_min": 2
+          "dwell_min": 1
         }
       ]
     },
     {
-      "train_id": "12724",
-      "train_type": "MAIL_EXPRESS",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "20:07",
-      "speed_kmph": 100,
-      "delay_min": 5,
-      "stops": [
-        {
-          "block_id": [
-            "ST_B2_BC"
-          ],
-          "dwell_min": 2
-        }
-      ]
-    },
-    {
-      "train_id": "14004",
-      "train_type": "MEMU",
+      "train_id": "15003",
+      "train_type": "PASSENGER",
       "line_id": "UP_MAIN",
-      "scheduled_time": "20:24",
-      "speed_kmph": 80,
-      "delay_min": 0,
+      "scheduled_time": "13:51",
+      "speed_kmph": 90,
+      "delay_min": 8,
       "stops": [
         {
           "block_id": [
             "ST_B2_BC"
           ],
           "dwell_min": 1
-        },
-        {
-          "block_id": [
-            "ST_C1_BC"
-          ],
-          "dwell_min": 3
         }
       ]
     },
     {
-      "train_id": "15007",
-      "train_type": "PASSENGER",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "20:32",
-      "speed_kmph": 90,
+      "train_id": "20902",
+      "train_type": "VANDE_BHARAT",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "14:00",
+      "speed_kmph": 130,
       "delay_min": 0,
       "stops": []
     },
     {
-      "train_id": "15008",
-      "train_type": "PASSENGER",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "20:57",
-      "speed_kmph": 90,
-      "delay_min": 5,
-      "stops": []
-    },
-    {
-      "train_id": "13507",
-      "train_type": "GOODS",
-      "line_id": "UP_MAIN",
-      "scheduled_time": "21:11",
-      "speed_kmph": 60,
-      "delay_min": 0,
-      "stops": []
-    },
-    {
-      "train_id": "12735",
+      "train_id": "11013",
       "train_type": "MAIL_EXPRESS",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "21:19",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "14:27",
       "speed_kmph": 100,
       "delay_min": 0,
       "stops": [
@@ -929,61 +639,323 @@
           ],
           "dwell_min": 2
         }
+      ],
+      "loop_station": "st_a2"
+    },
+    {
+      "train_id": "15004",
+      "train_type": "PASSENGER",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "14:35",
+      "speed_kmph": 90,
+      "delay_min": 0,
+      "stops": [],
+      "loop_station": "st_a1"
+    },
+    {
+      "train_id": "14003",
+      "train_type": "MEMU",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "15:35",
+      "speed_kmph": 80,
+      "delay_min": 0,
+      "stops": [],
+      "loop_station": "st_a1"
+    },
+    {
+      "train_id": "14004",
+      "train_type": "MEMU",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "15:55",
+      "speed_kmph": 80,
+      "delay_min": 12,
+      "stops": [
+        {
+          "block_id": [
+            "ST_C1_BC"
+          ],
+          "dwell_min": 3
+        }
       ]
+    },
+    {
+      "train_id": "11014",
+      "train_type": "MAIL_EXPRESS",
+      "line_id": "DN_MAIN",
+      "scheduled_time": "15:56",
+      "speed_kmph": 100,
+      "delay_min": 8,
+      "stops": [],
+      "loop_station": "st_a2"
+    },
+    {
+      "train_id": "14005",
+      "train_type": "MEMU",
+      "line_id": "DN_MAIN",
+      "scheduled_time": "16:52",
+      "speed_kmph": 80,
+      "delay_min": 0,
+      "stops": [
+        {
+          "block_id": [
+            "ST_B2_BC"
+          ],
+          "dwell_min": 1
+        }
+      ],
+      "loop_station": "st_b2"
+    },
+    {
+      "train_id": "14006",
+      "train_type": "MEMU",
+      "line_id": "DN_MAIN",
+      "scheduled_time": "16:58",
+      "speed_kmph": 80,
+      "delay_min": 0,
+      "stops": []
+    },
+    {
+      "train_id": "15005",
+      "train_type": "PASSENGER",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "17:25",
+      "speed_kmph": 90,
+      "delay_min": 15,
+      "stops": []
+    },
+    {
+      "train_id": "15006",
+      "train_type": "PASSENGER",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "17:32",
+      "speed_kmph": 90,
+      "delay_min": 5,
+      "stops": [
+        {
+          "block_id": [
+            "ST_B2_BC"
+          ],
+          "dwell_min": 2
+        }
+      ]
+    },
+    {
+      "train_id": "12953",
+      "train_type": "RAJDHANI",
+      "line_id": "DN_MAIN",
+      "scheduled_time": "17:43",
+      "speed_kmph": 110,
+      "delay_min": 0,
+      "stops": [],
+      "loop_station": "st_b2"
+    },
+    {
+      "train_id": "11019",
+      "train_type": "MAIL_EXPRESS",
+      "line_id": "DN_MAIN",
+      "scheduled_time": "18:00",
+      "speed_kmph": 100,
+      "delay_min": 0,
+      "stops": [
+        {
+          "block_id": [
+            "ST_B1_BC"
+          ],
+          "dwell_min": 2
+        },
+        {
+          "block_id": [
+            "ST_A2_BC"
+          ],
+          "dwell_min": 3
+        }
+      ]
+    },
+    {
+      "train_id": "15007",
+      "train_type": "PASSENGER",
+      "line_id": "DN_MAIN",
+      "scheduled_time": "18:33",
+      "speed_kmph": 90,
+      "delay_min": 0,
+      "stops": []
+    },
+    {
+      "train_id": "12009",
+      "train_type": "SHATABDI",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "18:51",
+      "speed_kmph": 130,
+      "delay_min": 0,
+      "stops": []
+    },
+    {
+      "train_id": "12010",
+      "train_type": "SHATABDI",
+      "line_id": "DN_MAIN",
+      "scheduled_time": "18:59",
+      "speed_kmph": 130,
+      "delay_min": 0,
+      "stops": []
+    },
+    {
+      "train_id": "15008",
+      "train_type": "PASSENGER",
+      "line_id": "DN_MAIN",
+      "scheduled_time": "19:13",
+      "speed_kmph": 90,
+      "delay_min": 0,
+      "stops": [
+        {
+          "block_id": [
+            "ST_A2_BC"
+          ],
+          "dwell_min": 3
+        }
+      ],
+      "loop_station": "st_b2"
+    },
+    {
+      "train_id": "55001",
+      "train_type": "PASSENGER",
+      "line_id": "DN_MAIN",
+      "scheduled_time": "19:27",
+      "speed_kmph": 90,
+      "delay_min": 15,
+      "stops": []
+    },
+    {
+      "train_id": "11020",
+      "train_type": "MAIL_EXPRESS",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "19:50",
+      "speed_kmph": 100,
+      "delay_min": 2,
+      "stops": [
+        {
+          "block_id": [
+            "ST_A2_BC"
+          ],
+          "dwell_min": 2
+        }
+      ]
+    },
+    {
+      "train_id": "13505",
+      "train_type": "GOODS",
+      "line_id": "DN_MAIN",
+      "scheduled_time": "20:12",
+      "speed_kmph": 60,
+      "delay_min": 5,
+      "stops": [],
+      "loop_station": "st_b2"
+    },
+    {
+      "train_id": "64001",
+      "train_type": "MEMU",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "20:24",
+      "speed_kmph": 80,
+      "delay_min": 15,
+      "stops": [
+        {
+          "block_id": [
+            "ST_A2_BC"
+          ],
+          "dwell_min": 3
+        }
+      ],
+      "loop_station": "st_a1"
+    },
+    {
+      "train_id": "13506",
+      "train_type": "GOODS",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "20:44",
+      "speed_kmph": 60,
+      "delay_min": 0,
+      "stops": []
+    },
+    {
+      "train_id": "55002",
+      "train_type": "PASSENGER",
+      "line_id": "DN_MAIN",
+      "scheduled_time": "20:45",
+      "speed_kmph": 90,
+      "delay_min": 0,
+      "stops": [
+        {
+          "block_id": [
+            "ST_A2_BC"
+          ],
+          "dwell_min": 3
+        }
+      ]
+    },
+    {
+      "train_id": "13507",
+      "train_type": "GOODS",
+      "line_id": "DN_MAIN",
+      "scheduled_time": "21:30",
+      "speed_kmph": 60,
+      "delay_min": 0,
+      "stops": []
+    },
+    {
+      "train_id": "55003",
+      "train_type": "PASSENGER",
+      "line_id": "DN_MAIN",
+      "scheduled_time": "21:55",
+      "speed_kmph": 90,
+      "delay_min": 0,
+      "stops": [],
+      "loop_station": "st_a2"
     },
     {
       "train_id": "13508",
       "train_type": "GOODS",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "21:36",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "22:20",
       "speed_kmph": 60,
-      "delay_min": 0,
+      "delay_min": 2,
       "stops": []
     },
     {
       "train_id": "13509",
       "train_type": "GOODS",
       "line_id": "UP_MAIN",
-      "scheduled_time": "21:39",
+      "scheduled_time": "22:21",
       "speed_kmph": 60,
-      "delay_min": 0,
+      "delay_min": 5,
       "stops": []
     },
     {
       "train_id": "13510",
       "train_type": "GOODS",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "22:40",
+      "line_id": "UP_MAIN",
+      "scheduled_time": "23:13",
       "speed_kmph": 60,
-      "delay_min": 15,
-      "stops": []
-    },
-    {
-      "train_id": "12736",
-      "train_type": "MAIL_EXPRESS",
-      "line_id": "DN_MAIN",
-      "scheduled_time": "22:42",
-      "speed_kmph": 100,
-      "delay_min": 2,
+      "delay_min": 0,
       "stops": []
     },
     {
       "train_id": "13501",
       "train_type": "GOODS",
       "line_id": "DN_MAIN",
-      "scheduled_time": "23:30",
+      "scheduled_time": "23:26",
       "speed_kmph": 60,
-      "delay_min": 0,
+      "delay_min": 2,
       "stops": []
     },
     {
-      "train_id": "11013",
-      "train_type": "MAIL_EXPRESS",
+      "train_id": "13502",
+      "train_type": "GOODS",
       "line_id": "UP_MAIN",
-      "scheduled_time": "23:39",
-      "speed_kmph": 100,
+      "scheduled_time": "23:53",
+      "speed_kmph": 60,
       "delay_min": 0,
-      "stops": []
+      "stops": [],
+      "loop_station": "st_a2"
     }
   ]
 }

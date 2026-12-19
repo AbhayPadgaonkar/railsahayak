@@ -82,7 +82,13 @@ const StationYardLayout = ({
         block?.spans[0];
       if (span) {
         const line = lineById.get(span.lineId);
-        return { ...t, x: (span.from_x + span.to_x) / 2, y: line?.y ?? 150 };
+        const position = Math.min(1, Math.max(0, t.position ?? 0.5));
+        const width = span.to_x - span.from_x;
+        const x =
+          line?.direction === "DN" || line?.id.startsWith("DN_")
+            ? span.to_x - position * width
+            : span.from_x + position * width;
+        return { ...t, x, y: line?.y ?? 150 };
       }
       return { ...t, x: 600, y: 150 };
     });
@@ -232,7 +238,6 @@ const StationYardLayout = ({
                 strokeWidth={6}
                 strokeDasharray={segment.isBlock ? "8 4" : "none"}
                 fill="none"
-                style={{ transition: "stroke 0.5s ease" }}
               />
             ))}
 
@@ -241,6 +246,7 @@ const StationYardLayout = ({
               <g
                 key={`dec-${d.train_id}`}
                 transform={`translate(${d.x}, ${d.y})`}
+                style={{ transition: "transform 1s linear" }}
               >
                 <circle
                   r={6}

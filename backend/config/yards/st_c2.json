@@ -76,7 +76,7 @@
     {
       "id": "ST_C2_AB",
       "next_blocks": [
-        "ST_C1_CD",
+        "ST_C1_DE",
         "ST_C2_BC"
       ],
       "lines": [
@@ -114,17 +114,36 @@
     {
       "id": "ST_C2_CD",
       "next_blocks": [
-        "ST_C2_BC"
+        "ST_C2_BC",
+        "ST_C2_DE"
       ],
       "lines": [
         {
           "line": "UP_MAIN",
           "from_x": 700,
-          "to_x": 1000
+          "to_x": 900
         },
         {
           "line": "DN_MAIN",
           "from_x": 700,
+          "to_x": 900
+        }
+      ]
+    },
+    {
+      "id": "ST_C2_DE",
+      "next_blocks": [
+        "ST_C2_CD"
+      ],
+      "lines": [
+        {
+          "line": "UP_MAIN",
+          "from_x": 900,
+          "to_x": 1000
+        },
+        {
+          "line": "DN_MAIN",
+          "from_x": 900,
           "to_x": 1000
         }
       ]
@@ -149,8 +168,15 @@
       "id": "TC_ST_C2_UP_EXIT",
       "line": "UP_MAIN",
       "from_x": 700,
-      "to_x": 1000,
+      "to_x": 900,
       "block": "ST_C2_CD"
+    },
+    {
+      "id": "TC_ST_C2_UP_TAIL",
+      "line": "UP_MAIN",
+      "from_x": 900,
+      "to_x": 1000,
+      "block": "ST_C2_DE"
     },
     {
       "id": "TC_ST_C2_DN_EXIT",
@@ -170,8 +196,15 @@
       "id": "TC_ST_C2_DN_ENTRY",
       "line": "DN_MAIN",
       "from_x": 700,
-      "to_x": 1000,
+      "to_x": 900,
       "block": "ST_C2_CD"
+    },
+    {
+      "id": "TC_ST_C2_DN_TAIL",
+      "line": "DN_MAIN",
+      "from_x": 900,
+      "to_x": 1000,
+      "block": "ST_C2_DE"
     }
   ],
   "labels": [

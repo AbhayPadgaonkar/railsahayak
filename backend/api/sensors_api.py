@@ -10,7 +10,7 @@ from backend.api.permissions import (
     get_controller_section,
 )
 from backend.services.decision_state import active_decisions
-from backend.services.section_sim import section_sim
+from backend.services.section_sim import ASPECT_SPEED_CAPS, section_sim
 
 router = APIRouter()
 
@@ -19,6 +19,25 @@ YARDS_DIR = Path(__file__).resolve().parent.parent / "config" / "yards"
 _yard_cache: dict = {}
 
 DEFAULT_STATION = "st_a1"
+
+_SIGNAL_STATE_LABELS = {
+    "red": "RED",
+    "single_yellow": "YELLOW",
+    "double_yellow": "DOUBLE_YELLOW",
+    "green": "GREEN",
+}
+
+
+def _effective_max_speed(nominal: int, aspect: str, allowed: bool) -> int:
+    """Speed limit currently permitted by the signal aspect.
+
+    A train without movement authority (red signal or a HOLD decision) has a
+    permitted speed of zero; yellow aspects cap the nominal speed.
+    """
+    if not allowed:
+        return 0
+    cap = ASPECT_SPEED_CAPS.get(aspect)
+    return min(nominal, cap) if cap is not None else nominal
 
 
 def _load_yard(station_id: str) -> dict:
@@ -43,6 +62,7 @@ def _live_trains_for_station(station_id: str):
     appears exactly once — decision state wins when available."""
     station_blocks = _station_blocks(station_id)
     sim_by_id = {t.train_id: t for t in section_sim.trains}
+    aspects = section_sim.signal_aspects()
     seen: set[str] = set()
 
     for decision in active_decisions():
@@ -52,10 +72,27 @@ def _live_trains_for_station(station_id: str):
         if block_id not in station_blocks:
             continue
         seen.add(decision["train_id"])
+        if sim is None:
+            # The decision references a block the sim could not seed (for
+            # example because it is already occupied by another train).
+            # Never render its stale snapshot as a phantom duplicate train.
+            continue
+        aspect, _held = section_sim.train_signal_status(sim, aspects)
+        nominal = decision.get("max_speed") or sim.speed_kmph
+        decision_allows = bool(decision.get("allow_movement", True))
+        allowed = decision_allows and aspect != "red"
         yield {
             **decision,
             "block_id": block_id,
             "line_id": line_id,
+            "position": sim.position,
+            "speed_kmph": sim.speed_kmph,
+            "train_type": sim.train_type,
+            # Live signal/occupancy state always wins over the stored
+            # decision snapshot, which can be up to the TTL old.
+            "allow_movement": allowed,
+            "signal_state": _SIGNAL_STATE_LABELS.get(aspect, "GREEN"),
+            "max_speed": _effective_max_speed(nominal, aspect, allowed),
         }
 
     for t in section_sim.trains:
@@ -63,22 +100,19 @@ def _live_trains_for_station(station_id: str):
             continue
         if t.block_id not in station_blocks:
             continue
+        aspect, _held = section_sim.train_signal_status(t, aspects)
+        allowed = aspect != "red"
         yield {
             "train_id": t.train_id,
             "train_type": t.train_type,
             "block_id": t.block_id,
             "line_id": t.line_id,
-            "allow_movement": True,
-            "max_speed": t.speed_kmph,
-            "signal_state": "GREEN",
+            "position": t.position,
+            "speed_kmph": t.speed_kmph,
+            "allow_movement": allowed,
+            "max_speed": _effective_max_speed(t.speed_kmph, aspect, allowed),
+            "signal_state": _SIGNAL_STATE_LABELS.get(aspect, "GREEN"),
         }
-
-
-def _section_containing(sections: list, line_id: str, x: float):
-    for section in sections:
-        if section["line"] == line_id and section["from_x"] <= x <= section["to_x"]:
-            return section["id"]
-    return None
 
 
 @router.get("/sensors")
@@ -97,59 +131,30 @@ def get_sensor_snapshot(
         for section in sections
     }
 
-    occupied_keys = section_sim.occupied_lines()
-
     def _is_occupied(block_id: str, line_id: str) -> bool:
         return f"{block_id}|{line_id}" in occupied_keys
 
-    # 4-aspect IR-style signal logic:
-    # - RED: own section occupied, or the very next block on the line is occupied.
-    # - SINGLE_YELLOW: next block clear, but the block after that is occupied
-    #   (the train must be prepared to stop at the next signal).
-    # - DOUBLE_YELLOW: next two blocks clear, but the third block ahead is occupied
-    #   (proceed, next signal will show single yellow).
-    # - GREEN: at least the next two blocks ahead are clear.
-    def _aspect(section_id: str) -> str:
-        if zones.get(section_id):
-            return "red"
-        section = next((s for s in sections if s["id"] == section_id), None)
-        if not section:
-            return "green"
-        line = section["line"]
-        block = section["block"]
-        nxt = section_sim._next_block_after(line, block)
-        if not nxt:
-            return "green"
-        if _is_occupied(nxt, line):
-            return "red"
-        nxt2 = section_sim._next_block_after(line, nxt)
-        if not nxt2:
-            return "green"
-        if _is_occupied(nxt2, line):
-            return "single_yellow"
-        nxt3 = section_sim._next_block_after(line, nxt2)
-        if not nxt3 or _is_occupied(nxt3, line):
-            return "double_yellow"
-        return "green"
+    # Live 4-aspect signal aspects are computed by the section simulator from
+    # actual train progress along each line (the same aspects that govern
+    # train movement), then loop interlocking is layered on top below.
+    live_aspects = section_sim.signal_aspects()
+    signals = {
+        signal["id"]: live_aspects.get(signal["id"], "green")
+        for signal in yard.get("signals", [])
+    }
 
-    signals = {}
-    for signal in yard.get("signals", []):
-        section_id = _section_containing(sections, signal["line"], signal["at_x"])
-        if section_id is None:
-            signals[signal["id"]] = "green"
-            continue
-        signals[signal["id"]] = _aspect(section_id)
-
-    # --- Signal interlocking ---
-    # Loop Starter can only clear if:
-    #   1. The loop block ahead is clear
-    #   2. A train is approaching from the main line (Home shows non-red)
-    #      OR a train is already in the loop block
-    # Loop Exit can only clear if:
-    #   1. The main line block ahead is clear
-    #   2. A train is in the loop block approaching the exit
+    # --- Loop signal interlocking ---
+    # Each loop has a single departure signal at its exit end. Home authorises
+    # the route into the loop (main or loop), so no separate loop entry signal
+    # exists. The loop departure signal can only clear when:
+    #   1. a train is standing in the loop block,
+    #   2. the main-line block the loop merges into is clear, and
+    #   3. the corresponding main-line Starter is not red.
+    # Its aspect then mirrors the main Starter, so the loop departure shows the
+    # same 4-aspect indication as the main line it is joining.
     yard_blocks = yard.get("blocks", [])
     yard_signals = yard.get("signals", [])
+    yard_turnouts = yard.get("turnouts", [])
 
     def _block_at(line_id, x):
         for blk in yard_blocks:
@@ -158,79 +163,57 @@ def get_sensor_snapshot(
                     return blk["id"]
         return None
 
-    sig_map = {s["id"]: s for s in yard_signals}
+    def _loop_end(turnout, loop_line):
+        return turnout["from_x"] if turnout["from_line"] == loop_line else turnout["to_x"]
+
+    def _main_end(turnout, main_line):
+        return turnout["to_x"] if turnout["to_line"] == main_line else turnout["from_x"]
 
     for sig in yard_signals:
         sid = sig["id"]
+        if "Loop" not in sid:
+            continue
 
-        if "Loop_Starter" in sid:
-            # Find the corresponding Home signal on the main line
-            direction = "UP" if "UP" in sid else "DN"
-            home_id = f"Home_{direction}_{sid.split('_')[-2]}_{sid.split('_')[-1]}"
-            # Try pattern: Loop_Starter_UP_ST_A1 → Home_UP_ST_A1
-            parts = sid.split("_")
-            station_suffix = "_".join(parts[2:])  # e.g. ST_A1
-            home_id = f"Home_{direction}_{station_suffix}"
+        direction = "UP" if "UP" in sid else "DN"
+        loop_line = sig["line"]
+        loop_x = sig["at_x"]
+        main_line = f"{direction}_MAIN"
 
-            home_sig = sig_map.get(home_id)
+        # The two turnouts at the ends of this loop tell us where a train
+        # leaving the loop rejoins the main line. The departure end is the
+        # high-x end for UP traffic and the low-x end for DN traffic.
+        loop_turnouts = [
+            t
+            for t in yard_turnouts
+            if loop_line in (t["from_line"], t["to_line"])
+            and main_line in (t["from_line"], t["to_line"])
+        ]
+        if not loop_turnouts:
+            signals[sid] = "red"
+            continue
+        pick = max if direction == "UP" else min
+        exit_turnout = pick(loop_turnouts, key=lambda t: _loop_end(t, loop_line))
+        merge_x = _main_end(exit_turnout, main_line)
 
-            # Check if loop block ahead is clear
-            loop_line = sig["line"]
-            loop_x = sig["at_x"]
-            loop_block = _block_at(loop_line, loop_x)
-            loop_clear = not _is_occupied(loop_block, loop_line) if loop_block else False
+        # Step just past the merge point, in the direction of travel, to find
+        # the main-line block the train is joining.
+        probe_x = merge_x + 1 if direction == "UP" else merge_x - 1
+        merge_block = _block_at(main_line, probe_x)
+        loop_block = _block_at(loop_line, loop_x)
 
-            # Check if a train is approaching from main line (in the block before Home)
-            train_approaching = False
-            if home_sig:
-                home_section = _section_containing(sections, home_sig["line"], home_sig["at_x"])
-                if home_section:
-                    sec = next((s for s in sections if s["id"] == home_section), None)
-                    if sec:
-                        prev_block = sec["block"]
-                        prev_line = sec["line"]
-                        train_approaching = _is_occupied(prev_block, prev_line)
+        train_in_loop = _is_occupied(loop_block, loop_line) if loop_block else False
+        main_clear = (
+            not _is_occupied(merge_block, main_line) if merge_block else False
+        )
 
-            # Train already in loop?
-            train_in_loop = False
-            if loop_block:
-                train_in_loop = _is_occupied(loop_block, loop_line)
+        # Pattern: Loop_Starter_UP_ST_A1 -> station suffix ST_A1
+        station_suffix = "_".join(sid.split("_")[3:])
+        starter_aspect = signals.get(f"Starter_{direction}_{station_suffix}", "red")
 
-            if not loop_clear or (not train_approaching and not train_in_loop):
-                signals[sid] = "red"
-
-        elif "Loop_Exit" in sid:
-            # Find the corresponding Starter signal on the main line
-            direction = "UP" if "UP" in sid else "DN"
-            parts = sid.split("_")
-            station_suffix = "_".join(parts[2:])
-            starter_id = f"Starter_{direction}_{station_suffix}"
-
-            starter_aspect = signals.get(starter_id, "red")
-
-            # Check if main line block ahead is clear
-            # The Loop Exit is at x=600 on UP_LOOP. The train re-joins UP_MAIN.
-            # The next block on UP_MAIN starts at x=700 (Starter position).
-            loop_line = sig["line"]
-            loop_x = sig["at_x"]
-            # Find the main line and the block after the rejoin point
-            main_line = f"{direction}_MAIN"
-            # The rejoin point is at the same x as the Starter signal
-            main_x = loop_x  # rejoin at same x as loop exit
-            main_block = _block_at(main_line, main_x)
-            main_clear = not _is_occupied(main_block, main_line) if main_block else False
-
-            # Train in the loop approaching exit?
-            train_in_loop = False
-            if loop_block := _block_at(loop_line, loop_x):
-                # Check the block just before the loop exit signal
-                for blk in yard_blocks:
-                    for ln in blk.get("lines", []):
-                        if ln["line"] == loop_line and ln["to_x"] == loop_x:
-                            train_in_loop = _is_occupied(blk["id"], loop_line)
-
-            if not main_clear or starter_aspect == "red":
-                signals[sid] = "red"
+        if not train_in_loop or not main_clear or starter_aspect == "red":
+            signals[sid] = "red"
+        else:
+            signals[sid] = starter_aspect
 
     return {
         "station_id": yard["station_id"],

@@ -94,15 +94,8 @@
       "id": "Loop_Starter_UP_ST_A1",
       "name": "Loop Starter UP",
       "line": "UP_LOOP",
-      "at_x": 400,
-      "initial_state": "red"
-    },
-    {
-      "id": "Loop_Exit_UP_ST_A1",
-      "name": "Loop Exit UP",
-      "line": "UP_LOOP",
       "at_x": 600,
-      "initial_state": "green"
+      "initial_state": "red"
     },
     {
       "id": "Outer_Warner_DN_ST_A1",
@@ -132,15 +125,8 @@
       "id": "Loop_Starter_DN_ST_A1",
       "name": "Loop Starter DN",
       "line": "DN_LOOP",
-      "at_x": 600,
-      "initial_state": "red"
-    },
-    {
-      "id": "Loop_Exit_DN_ST_A1",
-      "name": "Loop Exit DN",
-      "line": "DN_LOOP",
       "at_x": 400,
-      "initial_state": "green"
+      "initial_state": "red"
     }
   ],
   "blocks": [
@@ -195,17 +181,36 @@
       "id": "ST_A1_CD",
       "next_blocks": [
         "ST_A1_BC",
-        "ST_A2_AB"
+        "ST_A1_DE"
       ],
       "lines": [
         {
           "line": "UP_MAIN",
           "from_x": 700,
-          "to_x": 1000
+          "to_x": 900
         },
         {
           "line": "DN_MAIN",
           "from_x": 700,
+          "to_x": 900
+        }
+      ]
+    },
+    {
+      "id": "ST_A1_DE",
+      "next_blocks": [
+        "ST_A1_CD",
+        "ST_A2_AB"
+      ],
+      "lines": [
+        {
+          "line": "UP_MAIN",
+          "from_x": 900,
+          "to_x": 1000
+        },
+        {
+          "line": "DN_MAIN",
+          "from_x": 900,
           "to_x": 1000
         }
       ]
@@ -230,8 +235,15 @@
       "id": "TC_ST_A1_UP_EXIT",
       "line": "UP_MAIN",
       "from_x": 700,
-      "to_x": 1000,
+      "to_x": 900,
       "block": "ST_A1_CD"
+    },
+    {
+      "id": "TC_ST_A1_UP_TAIL",
+      "line": "UP_MAIN",
+      "from_x": 900,
+      "to_x": 1000,
+      "block": "ST_A1_DE"
     },
     {
       "id": "TC_ST_A1_DN_EXIT",
@@ -251,8 +263,15 @@
       "id": "TC_ST_A1_DN_ENTRY",
       "line": "DN_MAIN",
       "from_x": 700,
-      "to_x": 1000,
+      "to_x": 900,
       "block": "ST_A1_CD"
+    },
+    {
+      "id": "TC_ST_A1_DN_TAIL",
+      "line": "DN_MAIN",
+      "from_x": 900,
+      "to_x": 1000,
+      "block": "ST_A1_DE"
     },
     {
       "id": "TC_ST_A1_UP_LOOP",

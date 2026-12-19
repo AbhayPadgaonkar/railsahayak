@@ -116,6 +116,48 @@ class TestSensors:
             assert "block_id" in train
             assert "line_id" in train
 
+    def test_loop_departure_signals_only(self):
+        resp = client.get("/sensors?station=st_a1", headers=_auth(TOKENS["CCG-VR"]))
+        sigs = resp.json()["signals"]
+        assert "Loop_Starter_UP_ST_A1" in sigs
+        assert "Loop_Starter_DN_ST_A1" in sigs
+        assert not any("Loop_Exit" in s for s in sigs)
+
+    def test_loop_departures_held_red_without_loop_train(self, monkeypatch):
+        from backend.services.section_sim import section_sim
+
+        # Isolate from any timetable trains currently on the line.
+        monkeypatch.setattr(section_sim, "trains", [])
+        for station, token in (
+            ("st_a1", TOKENS["CCG-VR"]),
+            ("st_a2", TOKENS["CCG-VR"]),
+            ("st_b1", TOKENS["VR-VLSD"]),
+            ("st_b2", TOKENS["VR-VLSD"]),
+        ):
+            resp = client.get(f"/sensors?station={station}", headers=_auth(token))
+            for sid, aspect in resp.json()["signals"].items():
+                if "Loop" in sid:
+                    assert aspect == "red", f"{station}: {sid} should be red, got {aspect}"
+
+    def test_sensors_show_loop_train_and_departure_aspect(self, monkeypatch):
+        from backend.services.section_sim import SimTrain, section_sim
+
+        loop_train = SimTrain("LOOP-1", "ST_A1_BC", "UP_LOOP", 0.0, 60)
+        monkeypatch.setattr(section_sim, "trains", [loop_train])
+        resp = client.get("/sensors?station=st_a1", headers=_auth(TOKENS["CCG-VR"]))
+        assert resp.status_code == 200
+        data = resp.json()
+        # Loop train occupies only the loop track circuit, not the main block.
+        assert data["zones"]["TC_ST_A1_UP_LOOP"] is True
+        assert data["zones"]["TC_ST_A1_UP_MID"] is False
+        # Main line is clear, so the loop departure mirrors the green Starter.
+        assert data["signals"]["Starter_UP_ST_A1"] == "green"
+        assert data["signals"]["Loop_Starter_UP_ST_A1"] == "green"
+        trains = {t["train_id"]: t for t in data["trains"]}
+        assert trains["LOOP-1"]["line_id"] == "UP_LOOP"
+        assert trains["LOOP-1"]["block_id"] == "ST_A1_BC"
+        assert trains["LOOP-1"]["allow_movement"] is True
+
 
 # =============================================================================
 # DECISION ENDPOINT TESTS
