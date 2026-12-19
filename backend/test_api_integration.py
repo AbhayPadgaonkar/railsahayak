@@ -158,6 +158,41 @@ class TestSensors:
         assert trains["LOOP-1"]["block_id"] == "ST_A1_BC"
         assert trains["LOOP-1"]["allow_movement"] is True
 
+    def test_sensors_split_leftmost_sections_by_train_position(self, monkeypatch):
+        from backend.services.section_sim import SimTrain, section_sim
+
+        monkeypatch.setattr(section_sim, "tick", lambda: None)
+        up_train = SimTrain("UP-1", "ST_A1_AB", "UP_MAIN", 0.15, 60)
+        monkeypatch.setattr(section_sim, "trains", [up_train])
+
+        zones = client.get(
+            "/sensors?station=st_a1", headers=_auth(TOKENS["CCG-VR"])
+        ).json()["zones"]
+        assert zones["TC_ST_A1_UP_ENTRY_APPROACH"] is True
+        assert zones["TC_ST_A1_UP_ENTRY"] is False
+
+        up_train.position = 0.5
+        zones = client.get(
+            "/sensors?station=st_a1", headers=_auth(TOKENS["CCG-VR"])
+        ).json()["zones"]
+        assert zones["TC_ST_A1_UP_ENTRY_APPROACH"] is False
+        assert zones["TC_ST_A1_UP_ENTRY"] is True
+
+        dn_train = SimTrain("DN-1", "ST_A1_AB", "DN_MAIN", 0.1, 60)
+        monkeypatch.setattr(section_sim, "trains", [dn_train])
+        zones = client.get(
+            "/sensors?station=st_a1", headers=_auth(TOKENS["CCG-VR"])
+        ).json()["zones"]
+        assert zones["TC_ST_A1_DN_EXIT"] is True
+        assert zones["TC_ST_A1_DN_EXIT_TAIL"] is False
+
+        dn_train.position = 0.9
+        zones = client.get(
+            "/sensors?station=st_a1", headers=_auth(TOKENS["CCG-VR"])
+        ).json()["zones"]
+        assert zones["TC_ST_A1_DN_EXIT"] is False
+        assert zones["TC_ST_A1_DN_EXIT_TAIL"] is True
+
 
 # =============================================================================
 # DECISION ENDPOINT TESTS

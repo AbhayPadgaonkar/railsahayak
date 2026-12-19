@@ -9,7 +9,8 @@ from backend.engine.train_movement import advance_train
 from backend.services.decision_state import active_decisions
 
 BLOCK_LENGTH_KM = 4.0
-TIME_SCALE = 0.5  # real seconds -> sim minutes (loop mode only)
+TIME_SCALE = 0.5  # real seconds -> sim minutes (all timetable modes)
+AI_YIELD_MAX_MIN = 15.0  # safety cap on loop-yield time for lower priority
 
 # Speed caps applied when the next signal ahead is restrictive. A red signal
 # stops the train outright (see _advance); yellow aspects allow movement at
@@ -43,23 +44,77 @@ class SimTrain:
     stops: list[SimStop] = field(default_factory=list)
     _dwelled: set[str] = field(default_factory=set)
     _dwell_remaining: float = 0.0
+    # True from arriving at a booked stop until the train leaves that block.
+    _at_stop: bool = False
     # Station whose loop line this train is routed into when it reaches the
     # station's station block (e.g. ST_A1_BC). The train runs on the loop line
     # for that block and rejoins the main line at the next main-line block.
     loop_station: str | None = None
     loop_taken: bool = False
+    # When True (timetable "loop on demand"), the loop is only taken if a
+    # higher-priority train is actually approaching from behind. Otherwise
+    # the train stays on the main line through the station.
+    loop_on_demand: bool = False
+    # Loop train yielding to a higher-priority train approaching the same
+    # station (AI priority-pass recommendation).
+    _ai_yield_min: float = 0.0
+
+    @property
+    def dwelling(self) -> bool:
+        """Whether the train is halted at a booked station stop."""
+        return self._at_stop
+
+    @property
+    def dwell_remaining_sec(self) -> float:
+        """Remaining station dwell in simulated seconds."""
+        return round(max(self._dwell_remaining, 0.0) * 60.0, 1)
+
+
+_PRIORITY_BY_TYPE = {
+    "VANDE_BHARAT": 1,
+    "RAJDHANI": 2,
+    "SHATABDI": 3,
+    "MAIL_EXPRESS": 4,
+    "PASSENGER": 5,
+    "MEMU": 6,
+    "GOODS": 7,
+    "DEPARTMENTAL": 8,
+}
+
+
+def _parse_time_seconds(t: str) -> int:
+    """Convert 'HH:MM' or 'HH:MM:SS' to seconds since midnight."""
+    parts = [int(p) for p in t.split(":")]
+    if len(parts) == 2:
+        h, m = parts
+        s = 0
+    elif len(parts) == 3:
+        h, m, s = parts
+    else:
+        raise ValueError(f"Invalid timetable time '{t}'")
+    return h * 3600 + m * 60 + s
 
 
 def _hhmm_to_minutes(t: str) -> int:
-    """Convert 'HH:MM' to minutes since midnight."""
-    h, m = t.split(":")
-    return int(h) * 60 + int(m)
+    """Convert 'HH:MM' or 'HH:MM:SS' to whole minutes since midnight."""
+    return _parse_time_seconds(t) // 60
+
+
+def _stops_from_entry(entry: dict) -> list[SimStop]:
+    stops: list[SimStop] = []
+    for s in entry.get("stops", []):
+        if "dwell_min" in s:
+            dwell_min = float(s["dwell_min"])
+        else:
+            dwell_min = float(s.get("dwell_sec", 0)) / 60.0
+        stops.append(SimStop(s["block_id"], dwell_min))
+    return stops
 
 
 class SectionSim:
     """In-memory live section driven by a JSON timetable.
 
-    Supports two modes controlled by the timetable's ``mode`` field:
+    Supports three modes controlled by the timetable's ``mode`` field:
 
     **loop** (default):
         Trains spawn when the sim clock reaches their entry_min.  The
@@ -71,6 +126,11 @@ class SectionSim:
         On startup, trains whose schedule time has already passed *but
         whose travel would not yet be complete* are placed partway along
         the line so the map is populated immediately.
+
+    **accelerated**:
+        A full 24-hour timetable (HH:MM:SS) is replayed using the same
+        compressed sim clock as train movement (``TIME_SCALE``) and loops
+        after 24 simulated hours.  Useful for dense traffic/stress runs.
     """
 
     def __init__(
@@ -137,13 +197,18 @@ class SectionSim:
         if self.mode == "realtime":
             self.schedule = sorted(
                 timetable["schedule"],
-                key=lambda e: _hhmm_to_minutes(e["scheduled_time"]),
+                key=lambda e: _parse_time_seconds(e["scheduled_time"]),
             )
             self._schedule_minutes: dict[int, list[dict]] = {}
             for entry in self.schedule:
                 sm = _hhmm_to_minutes(entry["scheduled_time"])
                 self._schedule_minutes.setdefault(sm, []).append(entry)
             self._scheduled_minute_set = sorted(self._schedule_minutes.keys())
+        elif self.mode == "accelerated":
+            self.schedule = sorted(
+                timetable["schedule"],
+                key=lambda e: _parse_time_seconds(e["scheduled_time"]),
+            )
         else:
             self.schedule = sorted(
                 timetable["schedule"], key=lambda e: e["entry_min"]
@@ -151,6 +216,7 @@ class SectionSim:
 
         for entry in self.schedule:
             entry["_spawned"] = False
+            entry["_spawned_day"] = -1
 
         self.trains: list[SimTrain] = []
         self._elapsed_min = 0.0
@@ -160,6 +226,8 @@ class SectionSim:
         # Realtime: back-fill trains already on the line at startup
         if self.mode == "realtime":
             self._realtime_init()
+        elif self.mode == "accelerated":
+            self._spawn_due_accelerated()
 
     # ---------- geometry ----------
 
@@ -263,9 +331,52 @@ class SectionSim:
                 )
                 # The loop shares the station block id (e.g. ST_A1_BC) with
                 # the main line; switch lines for that block.
-                if loop_line and loop_block == next_block:
+                if (
+                    loop_line
+                    and loop_block == next_block
+                    and (
+                        not train.loop_on_demand
+                        or self._should_take_loop(
+                            train, next_block, train.line_id
+                        )
+                    )
+                ):
                     return loop_block, loop_line
         return next_block, train.line_id
+
+    def _should_take_loop(
+        self, train: SimTrain, station_block: str, main_line: str
+    ) -> bool:
+        """Whether an on-demand loop stop is warranted by approaching traffic.
+
+        A train only steps into the loop when a higher-priority train is
+        close behind on the same main line (within two blocks of the train's
+        current approach block) so it can be overtaken. Without such a train
+        the loop detour would just add delay and hide the train from the main
+        line unnecessarily.
+        """
+        if self._is_loop_line(train.line_id):
+            return False
+        seq = self._traversal(main_line)
+        if station_block not in seq or train.block_id not in seq:
+            return False
+        cur_idx = seq.index(train.block_id)
+        station_idx = seq.index(station_block)
+        if cur_idx >= station_idx:
+            return False
+        own_priority = self._priority_of(train)
+        lookback_idx = max(0, cur_idx - 2)
+        for other in self.trains:
+            if other is train or other.line_id != main_line:
+                continue
+            if other.block_id not in seq:
+                continue
+            idx = seq.index(other.block_id)
+            if not (lookback_idx <= idx < cur_idx):
+                continue
+            if self._priority_of(other) < own_priority:
+                return True
+        return False
 
     # ---------- signals ----------
 
@@ -294,17 +405,17 @@ class SectionSim:
 
                 is_boundary = abs(progress - round(progress)) < 1e-6
                 if is_boundary:
-                    block_idx = int(round(progress))
+                    block_idx = round(progress)
                     local_frac = 0.0
                     protected_idx = block_idx
                 else:
-                    block_idx = int(math.floor(progress))
+                    block_idx = math.floor(progress)
                     local_frac = progress - block_idx
                     # Home/Starter sit on a block boundary. Advance Starter is
                     # inside the station's last block but protects the block
                     # after it, so the first whole block at/after the signal is
                     # its protected block.
-                    protected_idx = int(math.ceil(progress - 1e-9))
+                    protected_idx = math.ceil(progress - 1e-9)
 
                 signals[sid] = {
                     "id": sid,
@@ -444,7 +555,6 @@ class SectionSim:
                 return "red"
             return starter_aspect
 
-        seq = self._traversal(line_id)
         line_trains = [t for t in self.trains if t.line_id == line_id]
 
         def block_occupied(index: int) -> bool:
@@ -499,7 +609,13 @@ class SectionSim:
         progress = self.train_progress(train)
         if progress is None:
             return None
-        for sig in self._signals_by_line.get(train.line_id, []):
+        signals = self._signals_by_line.get(train.line_id, [])
+        if self._is_loop_line(train.line_id):
+            # Loop lines share a line id across stations; each train only
+            # belongs to its own station's loop block/signals.
+            station = self._block_station.get(train.block_id)
+            signals = [s for s in signals if s.get("station_id") == station]
+        for sig in signals:
             if sig["progress"] > progress + 1e-9:
                 return sig
         return None
@@ -617,8 +733,12 @@ class SectionSim:
                 )
                 if loop_line and loop_block in seq:
                     loop_idx = seq.index(loop_block)
-                    if blocks_advanced > loop_idx:
-                        # The train has already passed its loop station.
+                    if blocks_advanced > loop_idx or (
+                        blocks_advanced == loop_idx
+                        and entry.get("loop_on_demand")
+                    ):
+                        # The train has already passed its loop station, or
+                        # an on-demand loop is not taken without a conflict.
                         loop_station = None
                     elif blocks_advanced == loop_idx:
                         # Caught by the back-fill while traversing the loop.
@@ -645,12 +765,10 @@ class SectionSim:
                     position=0.0,
                     speed_kmph=entry["speed_kmph"],
                     train_type=entry.get("train_type", "PASSENGER"),
-                    stops=[
-                        SimStop(s["block_id"], s["dwell_min"])
-                        for s in entry.get("stops", [])
-                    ],
+                    stops=_stops_from_entry(entry),
                     loop_station=loop_station,
                     loop_taken=loop_taken,
+                    loop_on_demand=bool(entry.get("loop_on_demand")),
                 )
             )
 
@@ -659,8 +777,60 @@ class SectionSim:
     def _spawn_due(self):
         if self.mode == "realtime":
             self._spawn_due_realtime()
+        elif self.mode == "accelerated":
+            self._spawn_due_accelerated()
         else:
             self._spawn_due_loop()
+
+    def _spawn_due_accelerated(self):
+        day_minutes = 24 * 60
+        day = int(self._elapsed_min // day_minutes)
+        day_start_sec = day * day_minutes * 60.0
+        now_sec = self._elapsed_min * 60.0
+        for entry in self.schedule:
+            if entry.get("_spawned_day") == day:
+                continue
+            # Legacy/test suppression: entries marked spawned directly without
+            # a day stamp stay off the line (e.g. _empty_sim helpers).
+            if entry.get("_spawned") and entry.get("_spawned_day", -1) < 0:
+                continue
+            due_sec = (
+                day_start_sec
+                + _parse_time_seconds(entry["scheduled_time"])
+                + entry.get("delay_min", 0) * 60
+            )
+            if now_sec + 1e-9 < due_sec:
+                continue
+            seq = self._traversal(entry["line_id"])
+            if not seq:
+                entry["_spawned"] = True
+                entry["_spawned_day"] = day
+                continue
+            if any(t.train_id == entry["train_id"] for t in self.trains):
+                entry["_spawned"] = True
+                entry["_spawned_day"] = day
+                continue
+            head = seq[0]
+            if self._occupied(head, entry["line_id"]):
+                continue
+            loop_station = entry.get("loop_station")
+            if loop_station and not self._loop_line_for(entry["line_id"], loop_station):
+                loop_station = None
+            entry["_spawned"] = True
+            entry["_spawned_day"] = day
+            self.trains.append(
+                SimTrain(
+                    train_id=entry["train_id"],
+                    block_id=head,
+                    line_id=entry["line_id"],
+                    position=0.0,
+                    speed_kmph=entry["speed_kmph"],
+                    train_type=entry.get("train_type", "PASSENGER"),
+                    stops=_stops_from_entry(entry),
+                    loop_station=loop_station,
+                    loop_on_demand=bool(entry.get("loop_on_demand")),
+                )
+            )
 
     def _spawn_due_realtime(self):
         now_min = self._wall_minutes()
@@ -693,11 +863,9 @@ class SectionSim:
                     position=0.0,
                     speed_kmph=entry["speed_kmph"],
                     train_type=entry.get("train_type", "PASSENGER"),
-                    stops=[
-                        SimStop(s["block_id"], s["dwell_min"])
-                        for s in entry.get("stops", [])
-                    ],
+                    stops=_stops_from_entry(entry),
                     loop_station=loop_station,
+                    loop_on_demand=bool(entry.get("loop_on_demand")),
                 )
             )
 
@@ -730,11 +898,9 @@ class SectionSim:
                     position=0.0,
                     speed_kmph=entry["speed_kmph"],
                     train_type=entry.get("train_type", "PASSENGER"),
-                    stops=[
-                        SimStop(s["block_id"], s["dwell_min"])
-                        for s in entry.get("stops", [])
-                    ],
+                    stops=_stops_from_entry(entry),
                     loop_station=loop_station,
+                    loop_on_demand=bool(entry.get("loop_on_demand")),
                 )
             )
 
@@ -746,6 +912,8 @@ class SectionSim:
             self._completed_trains = 0
             for entry in self.schedule:
                 entry["_spawned"] = False
+        # Accelerated mode repeats the 24-hour timetable by day without
+        # resetting the clock; see _spawn_due_accelerated.
 
     # ---------- decision steering ----------
 
@@ -790,6 +958,43 @@ class SectionSim:
                 return t.train_type
         return "PASSENGER"
 
+    # ---------- AI priority steering ----------
+
+    @staticmethod
+    def _priority_of(train: SimTrain) -> int:
+        return _PRIORITY_BY_TYPE.get(train.train_type, 5)
+
+    def _should_yield_in_loop(self, train: SimTrain) -> bool:
+        """Pass-high-priority recommendation for a lower-priority loop train.
+
+        When a higher-priority train is approaching or clearing the same
+        station on the main line, the lower-priority train waits inside the
+        station loop until the higher-priority train has passed the merge
+        block.  This is the simulation-side execution of the advisory
+        ``PASS_HIGH_PRIORITY`` / ``HOLD_LOWER_PRIORITY`` strategies.
+        """
+        if not self._is_loop_line(train.line_id):
+            return False
+        main_line = self._main_line_for_loop(train.line_id)
+        seq = self._traversal(main_line)
+        if train.block_id not in seq:
+            return False
+        station_idx = seq.index(train.block_id)
+        merge_idx = station_idx + 1
+        lookback_idx = max(0, station_idx - 2)
+        own_priority = self._priority_of(train)
+        for other in self.trains:
+            if other is train or other.line_id != main_line:
+                continue
+            if self._priority_of(other) >= own_priority:
+                continue
+            if other.block_id not in seq:
+                continue
+            idx = seq.index(other.block_id)
+            if lookback_idx <= idx <= merge_idx:
+                return True
+        return False
+
     # ---------- advancement ----------
 
     def _advance(self, delta_min: float):
@@ -829,6 +1034,16 @@ class SectionSim:
                     effective_speed, ASPECT_SPEED_CAPS[aspect]
                 )
 
+            if self._is_loop_line(train.line_id):
+                if decision is None and self._should_yield_in_loop(train):
+                    if train._ai_yield_min < AI_YIELD_MAX_MIN:
+                        train._ai_yield_min += delta_min
+                        continue
+                else:
+                    train._ai_yield_min = 0.0
+            else:
+                train._ai_yield_min = 0.0
+
             saved_speed = train.speed_kmph
             train.speed_kmph = effective_speed
             advance_train(train, delta_min, BLOCK_LENGTH_KM)
@@ -843,6 +1058,7 @@ class SectionSim:
                 if stop.block_id == train.block_id and stop.block_id not in train._dwelled:
                     train._dwelled.add(stop.block_id)
                     train._dwell_remaining = stop.dwell_min
+                    train._at_stop = stop.dwell_min > 0
                     break
             if train._dwell_remaining > 0:
                 continue
@@ -870,6 +1086,7 @@ class SectionSim:
                 train.block_id = next_block
                 train.line_id = next_line
                 train.position = 0.0
+                train._at_stop = False
 
         self._loop_reset()
 

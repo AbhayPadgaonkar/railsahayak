@@ -79,6 +79,11 @@ export interface DecisionTrain {
   position?: number;
   speed_kmph?: number;
   train_type?: string;
+  stopped?: boolean;
+  dwell_remaining_sec?: number;
+  in_loop?: boolean;
+  loop_waiting?: boolean;
+  waiting_at_outer?: boolean;
 }
 
 export async function getSensorSnapshot(stationId?: string): Promise<SensorSnapshot> {
