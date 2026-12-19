@@ -10,7 +10,11 @@ from backend.api.permissions import (
     get_controller_section,
 )
 from backend.services.decision_state import active_decisions
-from backend.services.section_sim import ASPECT_SPEED_CAPS, section_sim
+from backend.services.section_sim import (
+    AI_YIELD_MAX_MIN,
+    ASPECT_SPEED_CAPS,
+    section_sim,
+)
 
 router = APIRouter()
 
@@ -53,6 +57,39 @@ def _station_blocks(station_id: str) -> set:
     return {b["id"] for b in _load_yard(station_id).get("blocks", [])}
 
 
+def _runtime_flags(sim, aspect: str) -> dict:
+    """Derived live states shown as badges in the station yard.
+
+    * ``in_loop``: the train is physically on a station loop line.
+    * ``loop_waiting``: the loop train is halted or yielding to a
+      higher-priority main-line service before rejoining.
+    * ``waiting_at_outer``: a main-line train is held red in the approach
+      block immediately before a station block (Outer/Home signals).
+    """
+    in_loop = section_sim._is_loop_line(sim.line_id)
+    next_block = (
+        None
+        if in_loop
+        else section_sim._next_block_after(sim.line_id, sim.block_id)
+    )
+    waiting_at_outer = bool(
+        not in_loop
+        and aspect == "red"
+        and next_block is not None
+        and next_block.endswith("_BC")
+    )
+    yielding = bool(
+        in_loop
+        and sim._ai_yield_min < AI_YIELD_MAX_MIN
+        and section_sim._should_yield_in_loop(sim)
+    )
+    return {
+        "in_loop": in_loop,
+        "loop_waiting": bool(in_loop and (sim.dwelling or yielding)),
+        "waiting_at_outer": waiting_at_outer,
+    }
+
+
 def _live_trains_for_station(station_id: str):
     """Return all trains currently inside this station's blocks.
 
@@ -81,18 +118,25 @@ def _live_trains_for_station(station_id: str):
         nominal = decision.get("max_speed") or sim.speed_kmph
         decision_allows = bool(decision.get("allow_movement", True))
         allowed = decision_allows and aspect != "red"
+        stopped = sim.dwelling
+        flags = _runtime_flags(sim, aspect)
         yield {
             **decision,
             "block_id": block_id,
             "line_id": line_id,
             "position": sim.position,
-            "speed_kmph": sim.speed_kmph,
+            "speed_kmph": 0 if (stopped or not allowed) else sim.speed_kmph,
             "train_type": sim.train_type,
             # Live signal/occupancy state always wins over the stored
             # decision snapshot, which can be up to the TTL old.
             "allow_movement": allowed,
             "signal_state": _SIGNAL_STATE_LABELS.get(aspect, "GREEN"),
             "max_speed": _effective_max_speed(nominal, aspect, allowed),
+            "stopped": stopped,
+            "dwell_remaining_sec": (
+                sim.dwell_remaining_sec if stopped else 0.0
+            ),
+            **flags,
         }
 
     for t in section_sim.trains:
@@ -102,16 +146,23 @@ def _live_trains_for_station(station_id: str):
             continue
         aspect, _held = section_sim.train_signal_status(t, aspects)
         allowed = aspect != "red"
+        stopped = t.dwelling
+        flags = _runtime_flags(t, aspect)
         yield {
             "train_id": t.train_id,
             "train_type": t.train_type,
             "block_id": t.block_id,
             "line_id": t.line_id,
             "position": t.position,
-            "speed_kmph": t.speed_kmph,
+            "speed_kmph": 0 if (stopped or not allowed) else t.speed_kmph,
             "allow_movement": allowed,
             "max_speed": _effective_max_speed(t.speed_kmph, aspect, allowed),
             "signal_state": _SIGNAL_STATE_LABELS.get(aspect, "GREEN"),
+            "stopped": stopped,
+            "dwell_remaining_sec": (
+                t.dwell_remaining_sec if stopped else 0.0
+            ),
+            **flags,
         }
 
 

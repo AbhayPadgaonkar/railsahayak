@@ -9,6 +9,49 @@ import demoYard from "@/config/yards/demo_yard.json";
 
 type TrackStatus = "free" | "occupied" | "blocked";
 
+type TrainBadge = {
+  label: string;
+  fill: string;
+  stroke: string;
+  text: string;
+};
+
+const trainStatusBadges = (d: DecisionTrain): TrainBadge[] => {
+  const badges: TrainBadge[] = [];
+  if (d.stopped) {
+    badges.push({
+      label: `STOP ${Math.max(0, Math.round(d.dwell_remaining_sec ?? 0))}s`,
+      fill: "#78350f",
+      stroke: "#f59e0b",
+      text: "#fde68a",
+    });
+  }
+  if (d.in_loop) {
+    badges.push({
+      label: d.loop_waiting ? "LOOP HOLD" : "LOOP",
+      fill: "#0c4a6e",
+      stroke: "#38bdf8",
+      text: "#bae6fd",
+    });
+  }
+  if (d.waiting_at_outer) {
+    badges.push({
+      label: "OUTER WAIT",
+      fill: "#7c2d12",
+      stroke: "#f97316",
+      text: "#fed7aa",
+    });
+  }
+  return badges;
+};
+
+const markerFill = (d: DecisionTrain): string => {
+  if (d.stopped) return "#f59e0b";
+  if (d.waiting_at_outer) return "#f97316";
+  if (d.in_loop) return "#38bdf8";
+  return d.allow_movement ? "#10b981" : "#ef4444";
+};
+
 interface StationYardLayoutProps {
   schema?: YardSchema;
   stationId?: string;
@@ -140,6 +183,27 @@ const StationYardLayout = ({
           />
           <span className=" text-gray-300">Decision HOLD</span>
         </div>
+        <div className="flex items-center gap-3">
+          <div
+            className="w-3 h-3 rounded-full"
+            style={{ backgroundColor: "#f59e0b" }}
+          />
+          <span className=" text-gray-300">Station Stop</span>
+        </div>
+        <div className="flex items-center gap-3">
+          <div
+            className="w-3 h-3 rounded-full"
+            style={{ backgroundColor: "#38bdf8" }}
+          />
+          <span className=" text-gray-300">Loop Route</span>
+        </div>
+        <div className="flex items-center gap-3">
+          <div
+            className="w-3 h-3 rounded-full"
+            style={{ backgroundColor: "#f97316" }}
+          />
+          <span className=" text-gray-300">Outer Wait</span>
+        </div>
       </div>
 
       <div className="flex-1 overflow-x-auto overflow-y-hidden">
@@ -250,10 +314,35 @@ const StationYardLayout = ({
               >
                 <circle
                   r={6}
-                  fill={d.allow_movement ? "#10b981" : "#ef4444"}
+                  fill={markerFill(d)}
                   stroke="#0f172a"
                   strokeWidth={1.5}
                 />
+                {d.stopped && (
+                  <circle
+                    r={9}
+                    fill="none"
+                    stroke="#f59e0b"
+                    strokeWidth={1.5}
+                  />
+                )}
+                {d.in_loop && (
+                  <circle
+                    r={10}
+                    fill="none"
+                    stroke="#38bdf8"
+                    strokeWidth={1.5}
+                  />
+                )}
+                {d.waiting_at_outer && (
+                  <circle
+                    r={11}
+                    fill="none"
+                    stroke="#f97316"
+                    strokeWidth={1.5}
+                    strokeDasharray="3 2"
+                  />
+                )}
                 <rect x={-26} y={-23} width={52} height={13} rx={3} fill="#0f172a" stroke="#475569" strokeWidth={0.75} />
                 <text
                   x={0}
@@ -266,6 +355,33 @@ const StationYardLayout = ({
                   {d.train_id}
                   {d.max_speed != null ? ` ${d.max_speed}` : ""}
                 </text>
+                {trainStatusBadges(d).map((badge, index) => (
+                  <g
+                    key={badge.label}
+                    transform={`translate(0, ${17 + index * 13})`}
+                  >
+                    <rect
+                      x={-29}
+                      y={-9}
+                      width={58}
+                      height={12}
+                      rx={3}
+                      fill={badge.fill}
+                      stroke={badge.stroke}
+                      strokeWidth={0.75}
+                    />
+                    <text
+                      x={0}
+                      y={0}
+                      textAnchor="middle"
+                      fontSize="8"
+                      fill={badge.text}
+                      fontFamily="sans-serif"
+                    >
+                      {badge.label}
+                    </text>
+                  </g>
+                ))}
               </g>
             ))}
 

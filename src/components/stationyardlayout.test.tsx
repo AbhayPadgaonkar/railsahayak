@@ -163,6 +163,108 @@ describe("StationYardLayout", () => {
     expect(markerGroup?.getAttribute("transform")).toBe("translate(550, 150)");
   });
 
+  it("shows a station stop badge with dwell countdown for halted trains", () => {
+    const { container } = render(
+      <StationYardLayout
+        schema={makeSchema()}
+        sensorState={sensorSnapshot({
+          trains: [
+            {
+              train_id: "STOP-1",
+              block_id: "ST_A1_BC",
+              line_id: "UP_MAIN",
+              position: 1,
+              allow_movement: true,
+              max_speed: 90,
+              signal_state: "GREEN",
+              stopped: true,
+              dwell_remaining_sec: 30,
+            },
+          ],
+        })}
+      />
+    );
+
+    expect(screen.getByText("Station Stop")).toBeInTheDocument();
+    expect(container.textContent).toContain("STOP-1");
+    expect(container.textContent).toContain("STOP 30s");
+    expect(
+      container.querySelectorAll("circle[fill='#f59e0b']").length
+    ).toBeGreaterThanOrEqual(1);
+  });
+
+  it("shows station stop, loop hold and outer wait badges together", () => {
+    const { container } = render(
+      <StationYardLayout
+        schema={makeSchema()}
+        sensorState={sensorSnapshot({
+          trains: [
+            {
+              train_id: "MAIN-STOP",
+              block_id: "ST_A1_BC",
+              line_id: "UP_MAIN",
+              position: 1,
+              allow_movement: true,
+              max_speed: 80,
+              signal_state: "GREEN",
+              stopped: true,
+              dwell_remaining_sec: 30,
+              in_loop: false,
+              loop_waiting: false,
+              waiting_at_outer: false,
+            },
+            {
+              train_id: "LOOP-HOLD",
+              block_id: "ST_A1_BC",
+              line_id: "UP_LOOP",
+              position: 0.4,
+              allow_movement: true,
+              max_speed: 30,
+              signal_state: "GREEN",
+              stopped: false,
+              dwell_remaining_sec: 0,
+              in_loop: true,
+              loop_waiting: true,
+              waiting_at_outer: false,
+            },
+            {
+              train_id: "OUTER-WAIT",
+              block_id: "ST_A1_AB",
+              line_id: "UP_MAIN",
+              position: 0.38,
+              allow_movement: false,
+              max_speed: 0,
+              signal_state: "RED",
+              stopped: false,
+              dwell_remaining_sec: 0,
+              in_loop: false,
+              loop_waiting: false,
+              waiting_at_outer: true,
+            },
+          ],
+        })}
+      />
+    );
+
+    expect(screen.getByText("Loop Route")).toBeInTheDocument();
+    expect(screen.getByText("Outer Wait")).toBeInTheDocument();
+    expect(container.textContent).toContain("MAIN-STOP");
+    expect(container.textContent).toContain("LOOP-HOLD");
+    expect(container.textContent).toContain("OUTER-WAIT");
+    expect(container.textContent).toContain("STOP 30s");
+    expect(container.textContent).toContain("LOOP HOLD");
+    expect(container.textContent).toContain("OUTER WAIT");
+    expect(
+      container.querySelectorAll("circle[fill='#f59e0b']").length
+    ).toBeGreaterThanOrEqual(1);
+    expect(
+      container.querySelectorAll("circle[fill='#38bdf8']").length
+    ).toBeGreaterThanOrEqual(1);
+    expect(
+      container.querySelectorAll("circle[fill='#f97316']").length
+    ).toBeGreaterThanOrEqual(1);
+  });
+
   it("renders live signal aspects from the sensor snapshot", () => {
     const schema = makeSchema({
       signals: [
